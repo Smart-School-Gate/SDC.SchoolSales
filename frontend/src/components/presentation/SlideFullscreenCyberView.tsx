@@ -127,7 +127,7 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
 
           {/* Title in selected language ONLY */}
           <div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-cyan-400 to-sky-200 tracking-tight leading-tight whitespace-pre-line drop-shadow-[0_0_25px_rgba(6,182,212,0.35)]">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-cyan-400 to-sky-200 tracking-tight leading-tight whitespace-pre-wrap drop-shadow-[0_0_25px_rgba(6,182,212,0.35)]">
               {effectiveTitle}
             </h1>
           </div>
@@ -140,12 +140,12 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
             
             <div className="space-y-3">
               {/* Main Content / Objective */}
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-medium">
-                <strong className="text-cyan-300 font-bold me-1.5 drop-shadow-xs">
-                  {isAr ? 'الهدف الرئيسي:' : 'Key Objective:'}
-                </strong>
-                <span>{effectiveDesc}</span>
-              </p>
+              <div className="text-sm sm:text-base text-slate-200 leading-relaxed font-medium">
+                <span className="text-cyan-300 font-bold me-1.5 drop-shadow-xs block sm:inline">
+                  {isAr ? 'المحتوى الرئيسي:' : 'Main Content:'}
+                </span>
+                <span className="whitespace-pre-wrap">{effectiveDesc}</span>
+              </div>
 
               {/* Bullet Key Points list */}
               {effectivePoints && effectivePoints.length > 0 && (
@@ -153,7 +153,7 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
                   {effectivePoints.map((point, pIdx) => (
                     <li key={pIdx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-300">
                       <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 mt-2 shrink-0 shadow-[0_0_8px_rgba(6,182,212,0.9)]" />
-                      <span className="leading-snug">{point}</span>
+                      <span className="leading-snug whitespace-pre-wrap">{point}</span>
                     </li>
                   ))}
                 </ul>

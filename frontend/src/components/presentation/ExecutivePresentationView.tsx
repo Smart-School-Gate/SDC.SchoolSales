@@ -745,14 +745,14 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           pointsEn: effectivePointsEn,
           images: effectiveImgs,
           thumbnailUrl: effectiveImgs[0]?.url || canonical.thumbnailUrl,
-          visionTitleAr: effectivePointsAr[0] ? 'الهدف الرئيسي' : canonical.visionTitleAr,
-          visionTitleEn: effectivePointsEn[0] ? 'Key Objective' : canonical.visionTitleEn,
-          visionDescAr: effectivePointsAr[0] || subtitleAr,
-          visionDescEn: effectivePointsEn[0] || subtitleEn,
-          overviewTitleAr: effectivePointsAr[1] ? 'النطاق والمخرجات' : canonical.overviewTitleAr,
-          overviewTitleEn: effectivePointsEn[1] ? 'Strategic Scope' : canonical.overviewTitleEn,
-          overviewDescAr: effectivePointsAr[1] || subtitleAr,
-          overviewDescEn: effectivePointsEn[1] || subtitleEn,
+          visionTitleAr: footerMeta.card1TitleAr !== undefined ? footerMeta.card1TitleAr : (effectivePointsAr[0] ? (effectivePointsAr[0].includes(':') ? effectivePointsAr[0].split(':')[0].trim() : canonical.visionTitleAr) : ''),
+          visionTitleEn: footerMeta.card1TitleEn !== undefined ? footerMeta.card1TitleEn : (effectivePointsEn[0] ? (effectivePointsEn[0].includes(':') ? effectivePointsEn[0].split(':')[0].trim() : canonical.visionTitleEn) : ''),
+          visionDescAr: footerMeta.card1DescAr !== undefined ? footerMeta.card1DescAr : (effectivePointsAr[0] || subtitleAr),
+          visionDescEn: footerMeta.card1DescEn !== undefined ? footerMeta.card1DescEn : (effectivePointsEn[0] || subtitleEn),
+          overviewTitleAr: footerMeta.card2TitleAr !== undefined ? footerMeta.card2TitleAr : (effectivePointsAr[1] ? (effectivePointsAr[1].includes(':') ? effectivePointsAr[1].split(':')[0].trim() : canonical.overviewTitleAr) : ''),
+          overviewTitleEn: footerMeta.card2TitleEn !== undefined ? footerMeta.card2TitleEn : (effectivePointsEn[1] ? (effectivePointsEn[1].includes(':') ? effectivePointsEn[1].split(':')[0].trim() : canonical.overviewTitleEn) : ''),
+          overviewDescAr: footerMeta.card2DescAr !== undefined ? footerMeta.card2DescAr : (effectivePointsAr[1] || subtitleAr),
+          overviewDescEn: footerMeta.card2DescEn !== undefined ? footerMeta.card2DescEn : (effectivePointsEn[1] || subtitleEn),
           chips: effectiveChips,
           highlights: effectivePointsEn.map((p, pIdx) => ({
             titleEn: p,
@@ -1191,12 +1191,15 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
         {/* ------------------------------------------------------------- */}
         {/* CENTER MAIN STAGE CANVAS: Dynamically renders Design 1 vs 2   */}
         {/* ------------------------------------------------------------- */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 flex items-center justify-center min-w-0">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 flex items-start justify-center min-w-0">
           {isMultiImageSlide ? (
             /* DESIGN 2: 4 Images 2x2 Grid Slide (e.g. Slide 05 - One Connected School) */
             <SlideFourImagesView
               titleAr={currentSlide.titleAr}
-              titleEn={currentSlide.titleEn.replace('\n', ' ')}
+              titleEn={currentSlide.titleEn}
+              subtitle={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
+              subtitleAr={currentSlide.subtitleAr}
+              subtitleEn={currentSlide.subtitleEn}
               images={currentSlide.images}
               chips={currentSlide.chips}
               websiteUrl={currentSlide.websiteUrl}
@@ -1212,6 +1215,9 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
             <SlideSingleImageView
               titleEn={currentSlide.titleEn}
               titleAr={currentSlide.titleAr}
+              subtitle={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
+              subtitleAr={currentSlide.subtitleAr}
+              subtitleEn={currentSlide.subtitleEn}
               badges={[isAr ? currentSlide.tagAr : currentSlide.tagEn, isAr ? 'نظرة عامة' : 'OVERVIEW']}
               imageUrl={currentSlide.images[0]?.url}
               visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}

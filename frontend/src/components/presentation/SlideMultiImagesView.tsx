@@ -167,11 +167,11 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
 
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent p-2.5 sm:p-4 flex items-end justify-between">
               <div>
-                <span className="text-xs sm:text-sm font-bold text-white drop-shadow-xs block">
+                <span className="text-xs sm:text-sm font-bold text-white drop-shadow-xs block whitespace-pre-wrap">
                   {validImages[0].title || validImages[0].caption || altTitle}
                 </span>
                 {validImages[0].subtitle && (
-                  <span className="text-[10px] sm:text-xs text-slate-300 font-medium block mt-0.5">
+                  <span className="text-[10px] sm:text-xs text-slate-300 font-medium block mt-0.5 whitespace-pre-wrap">
                     {validImages[0].subtitle}
                   </span>
                 )}
@@ -190,8 +190,8 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
           <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs p-3 sm:p-5 w-full h-full flex flex-col justify-between">
             {(headerTitle || headerSubtitle) && (
               <div className="text-center pb-2 shrink-0">
-                {headerTitle && <h3 className="text-xs sm:text-sm font-black text-slate-900">{headerTitle}</h3>}
-                {headerSubtitle && <p className="text-[10px] sm:text-xs font-medium text-slate-500 mt-0.5">{headerSubtitle}</p>}
+                {headerTitle && <h3 className="text-xs sm:text-sm font-black text-slate-900 whitespace-pre-wrap">{headerTitle}</h3>}
+                {headerSubtitle && <p className="text-[10px] sm:text-xs font-medium text-slate-500 mt-0.5 whitespace-pre-wrap">{headerSubtitle}</p>}
               </div>
             )}
             <div className="grid grid-cols-2 gap-3 sm:gap-4 w-full flex-1 min-h-0">
@@ -217,11 +217,11 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
                     </div>
                   </div>
                   <div className="pt-1.5 sm:pt-2 text-right shrink-0">
-                    <div className="text-xs sm:text-sm font-black text-slate-900 leading-tight">
+                    <div className="text-xs sm:text-sm font-black text-slate-900 leading-tight whitespace-pre-wrap">
                       {img.title || img.caption || `صورة ${idx + 1}`}
                     </div>
                     {img.subtitle && (
-                      <div className="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight mt-0.5">
+                      <div className="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight mt-0.5 whitespace-pre-wrap">
                         {img.subtitle}
                       </div>
                     )}
@@ -237,8 +237,8 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
           <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs p-3 sm:p-5 w-full h-full flex flex-col justify-between">
             {(headerTitle || headerSubtitle) && (
               <div className="text-center pb-2 shrink-0">
-                {headerTitle && <h3 className="text-xs sm:text-sm font-black text-slate-900">{headerTitle}</h3>}
-                {headerSubtitle && <p className="text-[10px] sm:text-xs font-medium text-slate-500 mt-0.5">{headerSubtitle}</p>}
+                {headerTitle && <h3 className="text-xs sm:text-sm font-black text-slate-900 whitespace-pre-wrap">{headerTitle}</h3>}
+                {headerSubtitle && <p className="text-[10px] sm:text-xs font-medium text-slate-500 mt-0.5 whitespace-pre-wrap">{headerSubtitle}</p>}
               </div>
             )}
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 w-full flex-1 min-h-0">

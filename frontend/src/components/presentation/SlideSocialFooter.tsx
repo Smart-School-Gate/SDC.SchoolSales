@@ -47,6 +47,14 @@ export interface SlideFooterMetadata {
     titleEn?: string;
     titleAr?: string;
   }>;
+  card1TitleAr?: string;
+  card1TitleEn?: string;
+  card1DescAr?: string;
+  card1DescEn?: string;
+  card2TitleAr?: string;
+  card2TitleEn?: string;
+  card2DescAr?: string;
+  card2DescEn?: string;
   presenterNotes?: string;
 }
 

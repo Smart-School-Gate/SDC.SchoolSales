@@ -303,6 +303,15 @@ export const PresentationsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSlideId, setSelectedSlideId] = useState<string | null>(null);
+  const [cardLangMap, setCardLangMap] = useState<Record<string, 'ar' | 'en'>>({});
+
+  const toggleCardLang = (slideId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCardLangMap(prev => ({
+      ...prev,
+      [slideId]: (prev[slideId] || (language === 'en' ? 'en' : 'ar')) === 'ar' ? 'en' : 'ar'
+    }));
+  };
 
   // Fullscreen Presentation Mode
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -331,7 +340,15 @@ export const PresentationsPage: React.FC = () => {
       { titleEn: '', titleAr: '' },
       { titleEn: '', titleAr: '' },
       { titleEn: '', titleAr: '' }
-    ]
+    ],
+    card1TitleAr: '',
+    card1TitleEn: '',
+    card1DescAr: '',
+    card1DescEn: '',
+    card2TitleAr: '',
+    card2TitleEn: '',
+    card2DescAr: '',
+    card2DescEn: ''
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -535,7 +552,15 @@ export const PresentationsPage: React.FC = () => {
         { titleEn: 'Inspiring Spaces', titleAr: 'مساحات ملهمة' },
         { titleEn: 'Smart Learning', titleAr: 'تعلم ذكي' },
         { titleEn: 'Active Lifestyle', titleAr: 'نمط حياة نشط' }
-      ]
+      ],
+      card1TitleAr: '',
+      card1TitleEn: '',
+      card1DescAr: '',
+      card1DescEn: '',
+      card2TitleAr: '',
+      card2TitleEn: '',
+      card2DescAr: '',
+      card2DescEn: ''
     });
     setIsSlideModalOpen(true);
   };
@@ -582,7 +607,15 @@ export const PresentationsPage: React.FC = () => {
             { titleEn: 'Inspiring Spaces', titleAr: 'مساحات ملهمة' },
             { titleEn: 'Smart Learning', titleAr: 'تعلم ذكي' },
             { titleEn: 'Active Lifestyle', titleAr: 'نمط حياة نشط' }
-          ]
+          ],
+      card1TitleAr: footerMeta.card1TitleAr || '',
+      card1TitleEn: footerMeta.card1TitleEn || '',
+      card1DescAr: footerMeta.card1DescAr || '',
+      card1DescEn: footerMeta.card1DescEn || '',
+      card2TitleAr: footerMeta.card2TitleAr || '',
+      card2TitleEn: footerMeta.card2TitleEn || '',
+      card2DescAr: footerMeta.card2DescAr || '',
+      card2DescEn: footerMeta.card2DescEn || ''
     });
     setIsSlideModalOpen(true);
   };
@@ -603,7 +636,15 @@ export const PresentationsPage: React.FC = () => {
       facebookUrl: slideForm.facebookUrl.trim(),
       instagramUrl: slideForm.instagramUrl.trim(),
       chips: slideForm.customChips.filter(c => c.titleAr?.trim() || c.titleEn?.trim()),
-      presenterNotes: slideForm.notes.trim()
+      presenterNotes: slideForm.notes.trim(),
+      card1TitleAr: slideForm.card1TitleAr.trim(),
+      card1TitleEn: slideForm.card1TitleEn.trim(),
+      card1DescAr: slideForm.card1DescAr.trim(),
+      card1DescEn: slideForm.card1DescEn.trim(),
+      card2TitleAr: slideForm.card2TitleAr.trim(),
+      card2TitleEn: slideForm.card2TitleEn.trim(),
+      card2DescAr: slideForm.card2DescAr.trim(),
+      card2DescEn: slideForm.card2DescEn.trim()
     };
     const serializedNotes = serializeSlideFooterMetadata(footerMeta);
 
@@ -1152,35 +1193,158 @@ export const PresentationsPage: React.FC = () => {
             {filteredSlides.map((slide, idx) => {
               const isSelected = selectedSlideId ? selectedSlideId === slide.id : idx === 0;
               const effectiveImgUrl = slide.imageUrl || DEFAULT_SLIDE_IMAGES[idx % DEFAULT_SLIDE_IMAGES.length];
+              const parsedImages = parseSlideImages(slide.imageUrl, DEFAULT_SLIDE_IMAGES[idx % DEFAULT_SLIDE_IMAGES.length]);
+              const currentCardLang = cardLangMap[slide.id] || (language === 'en' ? 'en' : 'ar');
+              const isCardAr = currentCardLang === 'ar';
+              const displayTitle = isCardAr ? (slide.slideTitleAr || slide.slideTitleEn) : (slide.slideTitleEn || slide.slideTitleAr);
+              const displayContent = isCardAr ? (slide.contentAr || slide.contentEn) : (slide.contentEn || slide.contentAr);
+
+              let cardPoints: string[] = [];
+              try {
+                const jsonStr = isCardAr ? (slide.keyPointsArJson || slide.keyPointsEnJson) : (slide.keyPointsEnJson || slide.keyPointsArJson);
+                if (jsonStr) {
+                  const parsed = JSON.parse(jsonStr);
+                  if (Array.isArray(parsed)) cardPoints = parsed;
+                }
+              } catch {}
+
+              const isSingleImage = parsedImages.length <= 1;
 
               return (
                 <div
                   key={slide.id}
                   id={`slide-card-${slide.id}`}
                   onClick={() => setSelectedSlideId(slide.id)}
-                  className={`bg-white rounded-2xl p-4 sm:p-4.5 flex flex-col justify-between transition-all duration-200 group relative min-h-[300px] sm:min-h-[320px] md:min-h-[330px] lg:min-h-[345px] xl:min-h-[360px] cursor-pointer border ${
+                  className={`bg-white rounded-2xl p-4 sm:p-4.5 flex flex-col justify-between transition-all duration-200 group relative min-h-[320px] cursor-pointer border ${
                     isSelected
                       ? 'border-2 border-[#00B4D8] shadow-md shadow-cyan-500/15'
                       : 'border-slate-200/90 hover:border-cyan-400 shadow-2xs'
                   }`}
                 >
-                  {/* Top Illustration or Real Multi-Image Area */}
-                  {effectiveImgUrl ? (
-                    <div className="w-full aspect-[16/10] min-h-[240px] sm:min-h-[260px] md:min-h-[280px] lg:min-h-[295px] xl:min-h-[310px] 2xl:min-h-[330px] rounded-xl overflow-hidden relative group/img mb-3 shadow-2xs flex flex-col">
-                      <SlideMultiImagesView
-                        images={parseSlideImages(slide.imageUrl, DEFAULT_SLIDE_IMAGES[idx % DEFAULT_SLIDE_IMAGES.length])}
-                        headerTitle={slide.slideTitleEn || slide.slideTitleAr}
-                        headerSubtitle={slide.slideTitleAr}
-                        altTitle={slide.slideTitleAr}
-                        isCardPreview={true}
-                        className="w-full h-full flex-1 min-h-0"
-                      />
+                  {isSingleImage ? (
+                    /* 1 IMAGE: Split Layout with image on one side and full content next to it */
+                    <div className="flex flex-col sm:flex-row gap-3.5 flex-1 min-h-0 mb-3" dir={isCardAr ? 'rtl' : 'ltr'}>
+                      {/* Single Image Column */}
+                      <div className="w-full sm:w-[46%] rounded-xl overflow-hidden relative group/img bg-slate-100 border border-slate-200/80 aspect-[16/11] sm:aspect-auto min-h-[160px] sm:min-h-[190px] flex items-center justify-center shrink-0 shadow-2xs">
+                        <img
+                          src={parsedImages[0]?.url || effectiveImgUrl}
+                          alt={displayTitle}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover/img:scale-105"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            const fallback = DEFAULT_SLIDE_IMAGES[idx % DEFAULT_SLIDE_IMAGES.length];
+                            if (target.src !== fallback) target.src = fallback;
+                          }}
+                        />
+                        {parsedImages[0]?.caption && (
+                          <div className="absolute bottom-2 inset-x-2 text-center pointer-events-none">
+                            <span className="bg-black/65 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/20 truncate max-w-full inline-block">
+                              {parsedImages[0].caption}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Content Column (جنبها مع الحفاظ على الأسطر والمسافات) */}
+                      <div className="flex-1 flex flex-col justify-between min-w-0 text-start">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-1 pb-1 border-b border-slate-100">
+                            <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-md bg-cyan-50 text-[#00838F] border border-cyan-200/80 truncate">
+                              {slide.category || 'CompanyOverview'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => toggleCardLang(slide.id, e)}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 hover:bg-cyan-50 hover:text-cyan-700 text-slate-600 border border-slate-200 transition cursor-pointer flex items-center gap-1 shrink-0"
+                              title="تبديل اللغة (عربي / English)"
+                            >
+                              <Globe className="w-3 h-3 text-cyan-600" />
+                              <span>{isCardAr ? 'EN' : 'عربي'}</span>
+                            </button>
+                          </div>
+
+                          <h3 className="text-xs sm:text-sm font-black text-slate-900 leading-snug whitespace-pre-wrap">
+                            {displayTitle}
+                          </h3>
+
+                          {displayContent && (
+                            <div className="text-[11px] sm:text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-wrap max-h-36 overflow-y-auto">
+                              {displayContent}
+                            </div>
+                          )}
+
+                          {cardPoints.length > 0 && (
+                            <ul className="space-y-1 border-t border-slate-100 pt-1.5">
+                              {cardPoints.slice(0, 3).map((pt, pIdx) => (
+                                <li key={pIdx} className="text-[10px] sm:text-[11px] text-slate-600 flex items-start gap-1.5 leading-snug">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
+                                  <span className="whitespace-pre-wrap line-clamp-2">{pt}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   ) : (
-                    <SlideArtIllustration
-                      index={idx}
-                      title={slide.slideTitleAr || slide.slideTitleEn}
-                    />
+                    /* MULTI-IMAGES: Gallery of photos with full content underneath */
+                    <div className="flex-1 flex flex-col justify-between min-h-0 mb-3 space-y-2.5">
+                      {/* Multi-Images Area */}
+                      <div className="w-full aspect-[16/10] min-h-[180px] sm:min-h-[210px] rounded-xl overflow-hidden relative group/img shadow-2xs flex flex-col">
+                        <SlideMultiImagesView
+                          images={parsedImages}
+                          headerTitle={displayTitle}
+                          headerSubtitle={isCardAr ? slide.slideTitleEn : slide.slideTitleAr}
+                          altTitle={displayTitle}
+                          isCardPreview={true}
+                          className="w-full h-full flex-1 min-h-0"
+                        />
+                      </div>
+
+                      {/* Content Area Underneath (مع الحفاظ على الأسطر والمسافات) */}
+                      <div className="p-1 space-y-1.5 text-start" dir={isCardAr ? 'rtl' : 'ltr'}>
+                        <div className="flex items-center justify-between gap-1 pb-1 border-b border-slate-100">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-md bg-cyan-50 text-[#00838F] border border-cyan-200/80">
+                              {slide.category || 'CompanyOverview'}
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-bold font-mono">
+                              {parsedImages.length} صور
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => toggleCardLang(slide.id, e)}
+                            className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 hover:bg-cyan-50 hover:text-cyan-700 text-slate-600 border border-slate-200 transition cursor-pointer flex items-center gap-1 shrink-0"
+                            title="تبديل اللغة (عربي / English)"
+                          >
+                            <Globe className="w-3 h-3 text-cyan-600" />
+                            <span>{isCardAr ? 'EN' : 'عربي'}</span>
+                          </button>
+                        </div>
+
+                        <h3 className="text-xs sm:text-sm font-black text-slate-900 leading-snug whitespace-pre-wrap">
+                          {displayTitle}
+                        </h3>
+
+                        {displayContent && (
+                          <div className="text-[11px] sm:text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-wrap max-h-28 overflow-y-auto">
+                            {displayContent}
+                          </div>
+                        )}
+
+                        {cardPoints.length > 0 && (
+                          <ul className="space-y-1 border-t border-slate-100 pt-1.5">
+                            {cardPoints.slice(0, 3).map((pt, pIdx) => (
+                              <li key={pIdx} className="text-[10px] sm:text-[11px] text-slate-600 flex items-start gap-1.5 leading-snug">
+                                <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
+                                <span className="whitespace-pre-wrap line-clamp-2">{pt}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
                   )}
 
                   {/* Card Bottom Footer */}
@@ -1334,6 +1498,36 @@ export const PresentationsPage: React.FC = () => {
                   onChange={e => setSlideForm({ ...slideForm, contentEn: e.target.value })}
                   className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:border-cyan-500 focus:bg-white focus:outline-none"
                 />
+              </div>
+
+              {/* النقاط الرئيسية */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    النقاط الرئيسية (عربي)
+                  </label>
+                  <span className="text-[10px] text-slate-400 block mb-1">نقطة في كل سطر — تظهر كـ bullet points في الكارد</span>
+                  <textarea
+                    rows={4}
+                    placeholder={"نقطة أولى\nنقطة ثانية\nنقطة ثالثة"}
+                    value={slideForm.pointsAr}
+                    onChange={e => setSlideForm({ ...slideForm, pointsAr: e.target.value })}
+                    className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:border-cyan-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    النقاط الرئيسية (إنجليزي)
+                  </label>
+                  <span className="text-[10px] text-slate-400 block mb-1">One point per line</span>
+                  <textarea
+                    rows={4}
+                    placeholder={"First point\nSecond point\nThird point"}
+                    value={slideForm.pointsEn}
+                    onChange={e => setSlideForm({ ...slideForm, pointsEn: e.target.value })}
+                    className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:border-cyan-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
 
               {/* Multi-Image Section (Up to 4 images with individual captions) */}
@@ -1629,6 +1823,82 @@ export const PresentationsPage: React.FC = () => {
                         />
                       </div>
                     ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* ===== البطاقتان السفليتان (Card 1 & Card 2) للشرائح ذات صورة واحدة ===== */}
+              <div className="space-y-3 p-3.5 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                <div>
+                  <label className="block text-xs font-bold text-slate-800">
+                    البطاقتان التلخيصيتان (للشرائح ذات صورة واحدة)
+                  </label>
+                  <span className="text-[10px] text-slate-400">تظهر في أسفل الشريحة ذات الصورة الواحدة — اتركها فارغة لإخفائها</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Card 1 */}
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs space-y-1.5">
+                    <div className="text-[10px] font-black text-cyan-800">البطاقة الأولى</div>
+                    <input
+                      type="text"
+                      placeholder="عنوان البطاقة (عربي)"
+                      value={slideForm.card1TitleAr}
+                      onChange={e => setSlideForm({ ...slideForm, card1TitleAr: e.target.value })}
+                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-cyan-500"
+                    />
+                    <input
+                      type="text"
+                      placeholder="عنوان البطاقة (إنجليزي)"
+                      value={slideForm.card1TitleEn}
+                      onChange={e => setSlideForm({ ...slideForm, card1TitleEn: e.target.value })}
+                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-cyan-500"
+                    />
+                    <textarea
+                      rows={2}
+                      placeholder="وصف البطاقة (عربي)"
+                      value={slideForm.card1DescAr}
+                      onChange={e => setSlideForm({ ...slideForm, card1DescAr: e.target.value })}
+                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-cyan-500"
+                    />
+                    <textarea
+                      rows={2}
+                      placeholder="وصف البطاقة (إنجليزي)"
+                      value={slideForm.card1DescEn}
+                      onChange={e => setSlideForm({ ...slideForm, card1DescEn: e.target.value })}
+                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-cyan-500"
+                    />
+                  </div>
+                  {/* Card 2 */}
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs space-y-1.5">
+                    <div className="text-[10px] font-black text-cyan-800">البطاقة الثانية</div>
+                    <input
+                      type="text"
+                      placeholder="عنوان البطاقة (عربي)"
+                      value={slideForm.card2TitleAr}
+                      onChange={e => setSlideForm({ ...slideForm, card2TitleAr: e.target.value })}
+                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-cyan-500"
+                    />
+                    <input
+                      type="text"
+                      placeholder="عنوان البطاقة (إنجليزي)"
+                      value={slideForm.card2TitleEn}
+                      onChange={e => setSlideForm({ ...slideForm, card2TitleEn: e.target.value })}
+                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-cyan-500"
+                    />
+                    <textarea
+                      rows={2}
+                      placeholder="وصف البطاقة (عربي)"
+                      value={slideForm.card2DescAr}
+                      onChange={e => setSlideForm({ ...slideForm, card2DescAr: e.target.value })}
+                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-cyan-500"
+                    />
+                    <textarea
+                      rows={2}
+                      placeholder="وصف البطاقة (إنجليزي)"
+                      value={slideForm.card2DescEn}
+                      onChange={e => setSlideForm({ ...slideForm, card2DescEn: e.target.value })}
+                      className="w-full text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:border-cyan-500"
+                    />
                   </div>
                 </div>
               </div>

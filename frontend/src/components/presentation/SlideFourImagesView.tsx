@@ -11,6 +11,9 @@ import { SlideSocialFooter } from './SlideSocialFooter';
 interface SlideFourImagesViewProps {
   titleAr?: string;
   titleEn?: string;
+  subtitle?: string;
+  subtitleAr?: string;
+  subtitleEn?: string;
   badges?: Array<{ label: string; colorClass: string }>;
   images?: SlideImageItem[];
   chips?: Array<{
@@ -92,6 +95,9 @@ const DEFAULT_CHIPS = [
 export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
   titleAr = 'الحرم المدرسي ومرافقنا الحديثة',
   titleEn = 'OUR CAMPUS & MODERN FACILITIES',
+  subtitle,
+  subtitleAr,
+  subtitleEn,
   badges,
   images = DEFAULT_CAMPUS_IMAGES,
   chips = DEFAULT_CHIPS,
@@ -106,93 +112,103 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
 }) => {
   const isAr = lang === 'ar';
   const effectiveTitle = isAr ? (titleAr || titleEn) : (titleEn || titleAr);
+  const effectiveSubtitle = subtitle || (isAr ? (subtitleAr || subtitleEn) : (subtitleEn || subtitleAr));
   const effectiveBadges = badges || (isAr ? DEFAULT_BADGES_AR : DEFAULT_BADGES_EN);
   const effectiveImages = images && images.length >= 2 ? images.slice(0, 4) : DEFAULT_CAMPUS_IMAGES;
 
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className={`w-full max-w-[1360px] mx-auto bg-white rounded-[28px] sm:rounded-[36px] border border-slate-200/90 shadow-2xl shadow-cyan-950/5 p-5 sm:p-7 lg:p-9 flex flex-col justify-between transition-all duration-300 relative overflow-hidden ${className}`}
+      className={`w-full max-w-[1360px] mx-auto bg-white rounded-[28px] sm:rounded-[36px] border border-slate-200/90 shadow-2xl shadow-cyan-950/5 p-5 sm:p-7 lg:p-8 flex flex-col justify-between transition-all duration-300 relative overflow-hidden ${className}`}
     >
       
       {/* ---------------------------------------------------- */}
-      {/* 1. TOP HEADER: Single Language Title + Badges        */}
+      {/* MAIN BODY: 2 Columns (Content on one side, Images on the other) */}
       {/* ---------------------------------------------------- */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 sm:pb-4 border-b border-slate-100/90">
+      <div className="flex flex-col lg:flex-row gap-5 lg:gap-8 flex-1 min-h-0 items-stretch my-2">
         
-        {/* Title strictly in selected language */}
-        <div className="min-w-0 flex-1">
-          <h1 className={`font-black text-slate-900 tracking-tight leading-snug ${
-            isAr ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl uppercase tracking-wider'
+        {/* COLUMN 1: Title + Badges + Full Formatted Content */}
+        <div className="w-full lg:w-[48%] flex flex-col justify-start min-w-0 text-start space-y-3">
+          {/* Badges Pill Tags */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            {effectiveBadges.map((b, idx) => (
+              <span
+                key={idx}
+                className={`text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full border shadow-2xs ${b.colorClass}`}
+              >
+                {b.label}
+              </span>
+            ))}
+          </div>
+
+          {/* Slide Title */}
+          <h1 className={`font-black text-slate-900 tracking-tight leading-snug whitespace-pre-wrap ${
+            isAr ? 'text-2xl sm:text-3xl lg:text-[32px]' : 'text-xl sm:text-2xl uppercase tracking-wider'
           }`}>
             {effectiveTitle}
           </h1>
+
+          {/* Slide Content with exact line breaks, empty lines, and spacing */}
+          {effectiveSubtitle && (
+            <div className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed whitespace-pre-wrap max-h-[360px] lg:max-h-[420px] overflow-y-auto pe-2">
+              {effectiveSubtitle}
+            </div>
+          )}
         </div>
 
-        {/* Badges Pill Tags */}
-        <div className="flex items-center gap-1.5 sm:gap-2 self-start sm:self-center shrink-0">
-          {effectiveBadges.map((b, idx) => (
-            <span
-              key={idx}
-              className={`text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full border shadow-2xs ${b.colorClass}`}
-            >
-              {b.label}
-            </span>
-          ))}
-        </div>
-      </div>
+        {/* COLUMN 2: 2x2 Grid of Images (جنب الكلام) */}
+        <div className="w-full lg:w-[52%] flex flex-col justify-center min-h-0">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 w-full flex-1 min-h-[260px] max-h-[440px]">
+            {effectiveImages.map((img, idx) => {
+              const caption = isAr ? (img.subtitle || img.title) : (img.title || img.subtitle);
 
-      {/* ---------------------------------------------------- */}
-      {/* 2. MIDDLE 2x2 IMAGE GRID WITH FROSTED PILL BADGES    */}
-      {/* ---------------------------------------------------- */}
-      <div className="my-4 sm:my-5 grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5 w-full flex-1 min-h-[300px] max-h-[560px]">
-        {effectiveImages.map((img, idx) => {
-          const caption = isAr ? (img.subtitle || img.title) : (img.title || img.subtitle);
+              return (
+                <div
+                  key={idx}
+                  onClick={() => onImageClick && onImageClick(idx)}
+                  className="relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[16/10] bg-slate-100 border border-slate-200/80 shadow-2xs group cursor-pointer"
+                >
+                  <img
+                    src={img.url}
+                    alt={caption || `Campus Photo ${idx + 1}`}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      if (target.src !== DEFAULT_CAMPUS_IMAGES[idx % 4].url) {
+                        target.src = DEFAULT_CAMPUS_IMAGES[idx % 4].url;
+                      }
+                    }}
+                  />
 
-          return (
-            <div
-              key={idx}
-              onClick={() => onImageClick && onImageClick(idx)}
-              className="relative rounded-2xl sm:rounded-3xl overflow-hidden aspect-[16/10] bg-slate-100 border border-slate-200/80 shadow-2xs group cursor-pointer"
-            >
-              <img
-                src={img.url}
-                alt={caption || `Campus Photo ${idx + 1}`}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  if (target.src !== DEFAULT_CAMPUS_IMAGES[idx % 4].url) {
-                    target.src = DEFAULT_CAMPUS_IMAGES[idx % 4].url;
-                  }
-                }}
-              />
+                  {/* Dark Vignette Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
 
-              {/* Dark Vignette Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+                  {/* Center Bottom Frosted Pill Overlay Badge in selected language */}
+                  {caption && (
+                    <div className="absolute bottom-2 inset-x-1.5 flex justify-center pointer-events-none z-10">
+                      <div className="bg-black/60 backdrop-blur-md text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-white/20 shadow-md truncate max-w-[92%] text-center">
+                        <span>{caption}</span>
+                      </div>
+                    </div>
+                  )}
 
-              {/* Center Bottom Frosted Pill Overlay Badge in selected language */}
-              {caption && (
-                <div className="absolute bottom-2.5 sm:bottom-3.5 inset-x-2 flex justify-center pointer-events-none z-10">
-                  <div className="bg-black/60 backdrop-blur-md text-white text-[10px] sm:text-xs font-bold px-3 sm:px-4 py-1 rounded-full border border-white/20 shadow-lg truncate max-w-[90%] text-center">
-                    <span>{caption}</span>
+                  {/* Hover Zoom Icon */}
+                  <div className="absolute top-2 end-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 backdrop-blur-xs text-white p-1 rounded-lg text-xs shadow-md">
+                    <ZoomIn className="w-3.5 h-3.5" />
                   </div>
                 </div>
-              )}
+              );
+            })}
+          </div>
+        </div>
 
-              {/* Hover Zoom Icon */}
-              <div className="absolute top-2.5 end-2.5 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 backdrop-blur-xs text-white p-1 rounded-lg text-xs shadow-md">
-                <ZoomIn className="w-3.5 h-3.5" />
-              </div>
-            </div>
-          );
-        })}
       </div>
 
       {/* ---------------------------------------------------- */}
       {/* 3. BOTTOM SECTION: 3 Highlight Chips in Language     */}
       {/* ---------------------------------------------------- */}
       {chips && chips.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 pt-2 border-t border-slate-100/90 mt-2">
           {chips.map((chip, idx) => {
             const Icon = chip.icon || Building2;
             const chipLabel = (chip.titleEn && chip.titleAr)

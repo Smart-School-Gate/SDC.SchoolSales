@@ -149,10 +149,10 @@ export const SlideMobileResponsiveView: React.FC<SlideMobileResponsiveViewProps>
         
         {/* HERO WELCOME CARD */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs text-center space-y-1.5">
-          <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug">
+          <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug whitespace-pre-wrap">
             {isAr ? `أهلاً بكم في ${schoolNameAr}` : `Welcome to ${schoolNameEn}`}
           </h1>
-          <p className="text-[11px] sm:text-xs text-slate-500 font-medium pt-0.5">
+          <p className="text-[11px] sm:text-xs text-slate-500 font-medium pt-0.5 whitespace-pre-wrap text-start">
             {tagline}
           </p>
         </div>

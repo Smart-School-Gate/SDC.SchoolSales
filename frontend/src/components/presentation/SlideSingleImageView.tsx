@@ -11,6 +11,9 @@ import { SlideSocialFooter } from './SlideSocialFooter';
 interface SlideSingleImageViewProps {
   titleEn?: string;
   titleAr?: string;
+  subtitle?: string;
+  subtitleAr?: string;
+  subtitleEn?: string;
   badges?: string[];
   imageUrl?: string;
   imageAlt?: string;
@@ -37,6 +40,9 @@ const FALLBACK_HERO = 'https://images.unsplash.com/photo-1541829070764-84a7d30dd
 export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
   titleEn = 'Welcome to Modern Platform',
   titleAr = 'مرحباً بكم في المنصة الحديثة',
+  subtitle,
+  subtitleAr,
+  subtitleEn,
   badges = ['VISION', 'OVERVIEW'],
   imageUrl = FALLBACK_HERO,
   imageAlt = 'Slide Hero Photo',
@@ -59,92 +65,116 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
 }) => {
   const isAr = lang === 'ar';
   const effectiveTitle = isAr ? (titleAr || titleEn) : (titleEn || titleAr);
-  const effectiveVisionTitle = visionTitle || (isAr ? 'الرؤية والهدف' : 'Our Vision');
-  const effectiveVisionDesc = visionDesc || (isAr ? 'دعم الاستدامة والتطوير التكنولوجي الذكي لمدرستكم.' : 'Supporting sustainability, growth, and forward-thinking futures.');
-  const effectiveOverviewTitle = overviewTitle || (isAr ? 'نظرة عامة على المنصة' : 'Platform Overview');
-  const effectiveOverviewDesc = overviewDesc || (isAr ? 'حلول رقمية متكاملة لربط إدارة العمليات بالمدرسة.' : 'Integrating smart digital solutions and innovative spaces.');
+  const effectiveSubtitle = subtitle || (isAr ? (subtitleAr || subtitleEn) : (subtitleEn || subtitleAr));
+  const effectiveVisionTitle = visionTitle?.trim() || '';
+  const effectiveVisionDesc = visionDesc?.trim() || '';
+  const effectiveOverviewTitle = overviewTitle?.trim() || '';
+  const effectiveOverviewDesc = overviewDesc?.trim() || '';
+
+  const hasBottomCards = Boolean(effectiveVisionTitle || effectiveVisionDesc || effectiveOverviewTitle || effectiveOverviewDesc);
 
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className={`w-full max-w-[1360px] mx-auto bg-white rounded-[28px] sm:rounded-[36px] border border-slate-200/90 shadow-2xl shadow-cyan-950/5 p-5 sm:p-8 lg:p-10 flex flex-col justify-between transition-all duration-300 relative overflow-hidden ${className}`}
+      className={`w-full max-w-[1360px] mx-auto bg-white rounded-[28px] sm:rounded-[36px] border border-slate-200/90 shadow-2xl shadow-cyan-950/5 p-5 sm:p-7 lg:p-9 flex flex-col justify-between transition-all duration-300 relative my-auto ${className}`}
     >
       
       {/* ---------------------------------------------------- */}
-      {/* 1. TOP HEADER: Single Language Title + Badges        */}
+      {/* MAIN BODY: 2 Columns (Content on one side, Image on the other) */}
       {/* ---------------------------------------------------- */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100/80">
+      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 flex-1 min-h-0 items-stretch my-2">
         
-        {/* Title strictly in selected language */}
-        <div className="min-w-0 flex-1">
-          <h1 className={`font-black text-slate-900 tracking-tight leading-tight whitespace-pre-line ${
-            isAr ? 'text-2xl sm:text-3xl lg:text-4xl' : 'font-serif text-2xl sm:text-3xl lg:text-[40px]'
-          }`}>
-            {effectiveTitle}
-          </h1>
+        {/* COLUMN 1: Badges + Title + Content + 2 Summary Cards */}
+        <div className="w-full lg:w-[52%] flex flex-col justify-between min-w-0 text-start space-y-4">
+          <div className="space-y-3">
+            {/* Badges Pill Tags */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {badges.map((badge, idx) => (
+                <span
+                  key={idx}
+                  className="text-[10px] sm:text-[11px] font-bold font-mono tracking-wider uppercase px-3 py-1 rounded-full bg-[#E0F4F7] text-[#0891B2] border border-[#BCE7EF]"
+                >
+                  {badge}
+                </span>
+              ))}
+            </div>
+
+            {/* Title strictly in selected language */}
+            <h1 className={`font-black text-slate-900 tracking-tight leading-snug whitespace-pre-wrap ${
+              isAr ? 'text-2xl sm:text-3xl lg:text-[32px]' : 'font-serif text-2xl sm:text-3xl lg:text-[36px]'
+            }`}>
+              {effectiveTitle}
+            </h1>
+
+            {/* Subtitle / Content with exact preserved line breaks and spacing */}
+            {effectiveSubtitle && (
+              <div className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed whitespace-pre-wrap max-h-[260px] lg:max-h-[340px] overflow-y-auto pe-2">
+                {effectiveSubtitle}
+              </div>
+            )}
+          </div>
+
+          {/* Bottom 2 Feature Summary Cards */}
+          {hasBottomCards && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+              {/* Card 1 */}
+              {(effectiveVisionTitle || effectiveVisionDesc) && (
+                <div className="flex items-start gap-3 p-2.5 rounded-xl transition bg-slate-50/70 border border-slate-100">
+                  <div className="w-9 h-9 rounded-full bg-[#E0F4F7] text-[#0891B2] flex items-center justify-center shrink-0 shadow-2xs border border-[#BCE7EF]">
+                    <Eye className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-0.5 min-w-0 flex-1">
+                    {effectiveVisionTitle && (
+                      <h3 className="text-xs sm:text-sm font-black text-slate-900 tracking-tight whitespace-pre-wrap">
+                        {effectiveVisionTitle}
+                      </h3>
+                    )}
+                    {effectiveVisionDesc && (
+                      <p className="text-[11px] sm:text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-wrap line-clamp-3">
+                        {effectiveVisionDesc}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Card 2 */}
+              {(effectiveOverviewTitle || effectiveOverviewDesc) && (
+                <div className="flex items-start gap-3 p-2.5 rounded-xl transition bg-slate-50/70 border border-slate-100">
+                  <div className="w-9 h-9 rounded-full bg-[#E0F4F7] text-[#0891B2] flex items-center justify-center shrink-0 shadow-2xs border border-[#BCE7EF]">
+                    <LayoutGrid className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-0.5 min-w-0 flex-1">
+                    {effectiveOverviewTitle && (
+                      <h3 className="text-xs sm:text-sm font-black text-slate-900 tracking-tight whitespace-pre-wrap">
+                        {effectiveOverviewTitle}
+                      </h3>
+                    )}
+                    {effectiveOverviewDesc && (
+                      <p className="text-[11px] sm:text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-wrap line-clamp-3">
+                        {effectiveOverviewDesc}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Badges Pill Tags */}
-        <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
-          {badges.map((badge, idx) => (
-            <span
-              key={idx}
-              className="text-[10px] sm:text-[11px] font-bold font-mono tracking-wider uppercase px-3 py-1 rounded-full bg-[#E0F4F7] text-[#0891B2] border border-[#BCE7EF]"
-            >
-              {badge}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* ---------------------------------------------------- */}
-      {/* 2. MIDDLE HERO IMAGE (Single Wide Landscape)         */}
-      {/* ---------------------------------------------------- */}
-      <div className="my-5 sm:my-6 relative w-full aspect-[21/9] sm:aspect-[2.2/1] min-h-[220px] max-h-[460px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-slate-200/70 group bg-slate-100">
-        <img
-          src={imageUrl || FALLBACK_HERO}
-          alt={imageAlt}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-          onError={(e) => {
-            const target = e.target as HTMLImageElement;
-            if (target.src !== FALLBACK_HERO) target.src = FALLBACK_HERO;
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/20 via-transparent to-transparent pointer-events-none" />
-      </div>
-
-      {/* ---------------------------------------------------- */}
-      {/* 3. BOTTOM SECTION: Two Feature Summary Cards         */}
-      {/* ---------------------------------------------------- */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 pt-1">
-        
-        {/* Card 1: Vision / Objective */}
-        <div className="flex items-start gap-3.5 p-3 rounded-2xl transition hover:bg-slate-50/80 border border-transparent hover:border-slate-100">
-          <div className="w-10 h-10 rounded-full bg-[#E0F4F7] text-[#0891B2] flex items-center justify-center shrink-0 shadow-2xs border border-[#BCE7EF]">
-            <Eye className="w-5 h-5" />
-          </div>
-          <div className="space-y-0.5 min-w-0">
-            <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-              {effectiveVisionTitle}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
-              {effectiveVisionDesc}
-            </p>
-          </div>
-        </div>
-
-        {/* Card 2: Overview / Scope */}
-        <div className="flex items-start gap-3.5 p-3 rounded-2xl transition hover:bg-slate-50/80 border border-transparent hover:border-slate-100">
-          <div className="w-10 h-10 rounded-full bg-[#E0F4F7] text-[#0891B2] flex items-center justify-center shrink-0 shadow-2xs border border-[#BCE7EF]">
-            <LayoutGrid className="w-5 h-5" />
-          </div>
-          <div className="space-y-0.5 min-w-0">
-            <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-              {effectiveOverviewTitle}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
-              {effectiveOverviewDesc}
-            </p>
+        {/* COLUMN 2: Middle Hero Image (جنب المحتوى) */}
+        <div className="w-full lg:w-[48%] flex flex-col justify-center min-h-[240px] sm:min-h-[280px] lg:min-h-[380px]">
+          <div className="relative w-full h-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-slate-200/80 group bg-slate-100 flex items-center justify-center min-h-[240px] max-h-[460px]">
+            <img
+              src={imageUrl || FALLBACK_HERO}
+              alt={imageAlt}
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                if (target.src !== FALLBACK_HERO) target.src = FALLBACK_HERO;
+              }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/20 via-transparent to-transparent pointer-events-none" />
           </div>
         </div>
 
