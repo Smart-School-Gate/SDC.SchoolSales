@@ -543,7 +543,7 @@ export const PresentationsPage: React.FC = () => {
       category: 'CompanyOverview',
       isEnabled: true,
       notes: '',
-      websiteUrl: 'www.helsinkischool.edu',
+      websiteUrl: 'sms.rootaca.com',
       twitterUrl: 'https://twitter.com',
       linkedinUrl: 'https://linkedin.com',
       facebookUrl: 'https://facebook.com',

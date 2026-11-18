@@ -618,7 +618,8 @@ public class PresentationService : IPresentationService
                     KeyPointsEnJson = s.KeyPointsEnJson,
                     ImageUrl = s.ImageUrl,
                     Category = s.Category,
-                    DisplayOrder = s.DisplayOrder
+                    DisplayOrder = s.DisplayOrder,
+                    Notes = s.Notes
                 }).ToList()
         };
 
@@ -820,6 +821,32 @@ public class PresentationService : IPresentationService
 
         // Keep expiration time synchronized with live DB state
         dto.ExpiresAtUtc = pres.ShareTokenExpiresAtUtc;
+
+        // Footer social links are stored in slide notes. Overlay the live values so a
+        // published deck shows what is currently saved, including snapshots published
+        // before notes were part of the public payload.
+        var liveSlides = await _db.PresentationSlides
+            .AsNoTracking()
+            .Where(s => s.PresentationId == pres.Id)
+            .Select(s => new { s.Id, s.DisplayOrder, s.Notes })
+            .ToListAsync();
+
+        var notesById = liveSlides.ToDictionary(s => s.Id, s => s.Notes);
+        var notesByOrder = liveSlides
+            .GroupBy(s => s.DisplayOrder)
+            .ToDictionary(g => g.Key, g => g.First().Notes);
+
+        foreach (var slide in dto.Slides)
+        {
+            if (notesById.TryGetValue(slide.Id, out var notesBySlideId))
+            {
+                slide.Notes = notesBySlideId;
+            }
+            else if (notesByOrder.TryGetValue(slide.DisplayOrder, out var notesBySlideOrder))
+            {
+                slide.Notes = notesBySlideOrder;
+            }
+        }
 
         return ApiResponse<PublicPresentationDto>.Ok(dto);
     }

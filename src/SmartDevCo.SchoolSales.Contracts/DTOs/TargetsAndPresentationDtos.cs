@@ -103,6 +103,7 @@ public class PublicSlideDto
     public string? ImageUrl { get; set; }
     public SlideCategory Category { get; set; }
     public int DisplayOrder { get; set; }
+    public string? Notes { get; set; }
 }
 
 public class PublishPresentationRequest

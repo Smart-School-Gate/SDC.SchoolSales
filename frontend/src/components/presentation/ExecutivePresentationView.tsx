@@ -712,11 +712,11 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
 
         // Parse footer links & custom chips metadata from notes
         const footerMeta = parseSlideFooterMetadata(s.notes);
-        const websiteUrl = footerMeta.websiteUrl !== undefined ? footerMeta.websiteUrl : (canonical.websiteUrl || 'www.helsinkischool.edu');
-        const twitterUrl = footerMeta.twitterUrl !== undefined ? footerMeta.twitterUrl : (canonical.twitterUrl || 'https://twitter.com');
-        const linkedinUrl = footerMeta.linkedinUrl !== undefined ? footerMeta.linkedinUrl : (canonical.linkedinUrl || 'https://linkedin.com');
-        const facebookUrl = footerMeta.facebookUrl !== undefined ? footerMeta.facebookUrl : (canonical.facebookUrl || 'https://facebook.com');
-        const instagramUrl = footerMeta.instagramUrl !== undefined ? footerMeta.instagramUrl : (canonical.instagramUrl || 'https://instagram.com');
+        const websiteUrl = footerMeta.websiteUrl?.trim() || '';
+        const twitterUrl = footerMeta.twitterUrl?.trim() || '';
+        const linkedinUrl = footerMeta.linkedinUrl?.trim() || '';
+        const facebookUrl = footerMeta.facebookUrl?.trim() || '';
+        const instagramUrl = footerMeta.instagramUrl?.trim() || '';
 
         let effectiveChips = chips;
         if (footerMeta.chips && footerMeta.chips.length > 0) {

@@ -309,6 +309,7 @@ export interface PublicSlideDto {
   imageUrl?: string;
   category: SlideCategory;
   displayOrder: number;
+  notes?: string;
 }
 
 export interface PublicPresentationDto {

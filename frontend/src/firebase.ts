@@ -1,5 +1,5 @@
+
 import { initializeApp, getApps } from 'firebase/app';
-import { getAnalytics, isSupported } from 'firebase/analytics';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyD7Y_YjLhd6B7S3K-wSyRMQ0h95S7IqlTw',
@@ -11,10 +11,20 @@ const firebaseConfig = {
   measurementId: 'G-5ZH227Z8P5',
 };
 
-export const firebaseApp = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+export const firebaseApp = getApps().length
+  ? getApps()[0]
+  : initializeApp(firebaseConfig);
 
-void isSupported().then((supported) => {
-  if (supported) {
-    getAnalytics(firebaseApp);
+export async function initializeFirebaseAnalytics() {
+  try {
+    const { getAnalytics, isSupported } = await import('firebase/analytics');
+
+    if (await isSupported()) {
+      return getAnalytics(firebaseApp);
+    }
+  } catch (error) {
+    console.warn('Firebase Analytics initialization skipped:', error);
   }
-});
+
+  return null;
+}

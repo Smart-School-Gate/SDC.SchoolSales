@@ -19,6 +19,20 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+let currentUserRequest: ReturnType<typeof api.getCurrentUser> | null = null;
+
+function loadCurrentUser() {
+  if (!localStorage.getItem('token')) return Promise.resolve(null);
+  if (!currentUserRequest) {
+    currentUserRequest = api.getCurrentUser().finally(() => {
+      window.setTimeout(() => {
+        currentUserRequest = null;
+      }, 1500);
+    });
+  }
+  return currentUserRequest;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserDto | null>(() => {
     const cached = localStorage.getItem('user');
@@ -58,7 +72,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    refreshUser();
+    let active = true;
+    loadCurrentUser()
+      .then((res) => {
+        if (!active) return;
+        if (!res) {
+          setIsLoading(false);
+          return;
+        }
+        if (res.success && res.data) {
+          const uDto: UserDto = {
+            id: res.data.id,
+            email: res.data.email,
+            fullName: res.data.fullName,
+            phone: res.data.phone,
+            isActive: res.data.isActive,
+            roles: res.data.roles,
+            permissions: [],
+            createdAtUtc: res.data.createdAtUtc
+          };
+          setUser(uDto);
+          localStorage.setItem('user', JSON.stringify(uDto));
+        } else {
+          logout();
+        }
+      })
+      .catch(() => {
+        // keep cached user if network temporarily failed
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email: string, pass: string) => {

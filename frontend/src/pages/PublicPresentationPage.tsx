@@ -5,6 +5,8 @@ import { api } from '../services/api';
 import { PublicPresentationDto } from '../types';
 import { ExecutivePresentationView } from '../components/presentation/ExecutivePresentationView';
 
+const publicLoadPromises = new Map<string, Promise<{ presentation: PublicPresentationDto | null; errorMessage: string | null }>>();
+
 export const PublicPresentationPage: React.FC = () => {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
@@ -26,15 +28,15 @@ export const PublicPresentationPage: React.FC = () => {
       sessionStorage.setItem('sdc_pres_sid', sid);
     }
 
-    const fetchPresentation = async () => {
-      setLoading(true);
-      setErrorMessage(null);
+    let cancelled = false;
+    setLoading(true);
+    setErrorMessage(null);
+
+    const existing = publicLoadPromises.get(token);
+    const load = existing ?? (async () => {
       try {
         const res = await api.getPublicPresentation(token);
         if (res.success && res.data) {
-          setPresentation(res.data);
-
-          // Record initial view event
           api.recordPublicViewEvent(token, {
             sessionId: sid,
             slideIndex: 0,
@@ -45,17 +47,34 @@ export const PublicPresentationPage: React.FC = () => {
           }).catch(() => {
             // Ignore analytics errors
           });
-        } else {
-          setErrorMessage(res.message || 'عفواً، هذا العرض غير منشور أو أن الرابط منتهي الصلاحية.');
+          return { presentation: res.data, errorMessage: null };
         }
+        return {
+          presentation: null,
+          errorMessage: res.message || 'عفواً، هذا العرض غير منشور أو أن الرابط منتهي الصلاحية.'
+        };
       } catch (err: any) {
-        setErrorMessage(err.message || 'تعذر تحميل العرض التقديمي.');
-      } finally {
-        setLoading(false);
+        return { presentation: null, errorMessage: err.message || 'تعذر تحميل العرض التقديمي.' };
       }
-    };
+    })();
 
-    fetchPresentation();
+    if (!existing) {
+      publicLoadPromises.set(token, load);
+      load.finally(() => {
+        window.setTimeout(() => publicLoadPromises.delete(token), 1500);
+      });
+    }
+
+    load.then((result) => {
+      if (cancelled) return;
+      setPresentation(result.presentation);
+      setErrorMessage(result.errorMessage);
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   if (loading) {
