@@ -76,6 +76,8 @@ export const DashboardPage: React.FC = () => {
             <img
               src="https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1200&q=80"
               alt="School Campus"
+              decoding="async"
+              fetchPriority="high"
               className="w-full h-full object-cover object-center"
               style={{
                 maskImage: dir === 'rtl'

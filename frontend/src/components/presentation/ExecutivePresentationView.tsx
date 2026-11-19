@@ -5,6 +5,8 @@ import { SlideFullscreenCyberView } from './SlideFullscreenCyberView';
 import { SlideMobileResponsiveView } from './SlideMobileResponsiveView';
 import { SlideImageItem, parseSlideImages } from './SlideMultiImagesView';
 import { parseSlideFooterMetadata } from './SlideSocialFooter';
+import { SlideImageLightbox } from './SlideImageLightbox';
+import { LazyImage } from '../ui/LazyImage';
 import {
   X,
   Search,
@@ -643,6 +645,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
   const dir = isAr ? 'rtl' : 'ltr';
 
   const [currentIndex, setCurrentIndex] = useState(initialSlideIndex);
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null);
   const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedToast, setCopiedToast] = useState(false);
@@ -653,6 +656,10 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setZoomIndex(null);
+  }, [currentIndex]);
 
   const effectiveSchoolName = schoolName || presentation?.schoolName || (isAr ? 'مدرستكم' : 'Your School');
 
@@ -712,6 +719,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
 
         // Parse footer links & custom chips metadata from notes
         const footerMeta = parseSlideFooterMetadata(s.notes);
+        const filled = (value?: string) => value?.trim() || '';
         const websiteUrl = footerMeta.websiteUrl?.trim() || '';
         const twitterUrl = footerMeta.twitterUrl?.trim() || '';
         const linkedinUrl = footerMeta.linkedinUrl?.trim() || '';
@@ -745,14 +753,14 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           pointsEn: effectivePointsEn,
           images: effectiveImgs,
           thumbnailUrl: effectiveImgs[0]?.url || canonical.thumbnailUrl,
-          visionTitleAr: footerMeta.card1TitleAr !== undefined ? footerMeta.card1TitleAr : (effectivePointsAr[0] ? (effectivePointsAr[0].includes(':') ? effectivePointsAr[0].split(':')[0].trim() : canonical.visionTitleAr) : ''),
-          visionTitleEn: footerMeta.card1TitleEn !== undefined ? footerMeta.card1TitleEn : (effectivePointsEn[0] ? (effectivePointsEn[0].includes(':') ? effectivePointsEn[0].split(':')[0].trim() : canonical.visionTitleEn) : ''),
-          visionDescAr: footerMeta.card1DescAr !== undefined ? footerMeta.card1DescAr : (effectivePointsAr[0] || subtitleAr),
-          visionDescEn: footerMeta.card1DescEn !== undefined ? footerMeta.card1DescEn : (effectivePointsEn[0] || subtitleEn),
-          overviewTitleAr: footerMeta.card2TitleAr !== undefined ? footerMeta.card2TitleAr : (effectivePointsAr[1] ? (effectivePointsAr[1].includes(':') ? effectivePointsAr[1].split(':')[0].trim() : canonical.overviewTitleAr) : ''),
-          overviewTitleEn: footerMeta.card2TitleEn !== undefined ? footerMeta.card2TitleEn : (effectivePointsEn[1] ? (effectivePointsEn[1].includes(':') ? effectivePointsEn[1].split(':')[0].trim() : canonical.overviewTitleEn) : ''),
-          overviewDescAr: footerMeta.card2DescAr !== undefined ? footerMeta.card2DescAr : (effectivePointsAr[1] || subtitleAr),
-          overviewDescEn: footerMeta.card2DescEn !== undefined ? footerMeta.card2DescEn : (effectivePointsEn[1] || subtitleEn),
+          visionTitleAr: filled(footerMeta.card1TitleAr) || (effectivePointsAr[0] ? (effectivePointsAr[0].includes(':') ? effectivePointsAr[0].split(':')[0].trim() : canonical.visionTitleAr) : ''),
+          visionTitleEn: filled(footerMeta.card1TitleEn) || (effectivePointsEn[0] ? (effectivePointsEn[0].includes(':') ? effectivePointsEn[0].split(':')[0].trim() : canonical.visionTitleEn) : ''),
+          visionDescAr: filled(footerMeta.card1DescAr) || effectivePointsAr[0] || subtitleAr,
+          visionDescEn: filled(footerMeta.card1DescEn) || effectivePointsEn[0] || subtitleEn,
+          overviewTitleAr: filled(footerMeta.card2TitleAr) || (effectivePointsAr[1] ? (effectivePointsAr[1].includes(':') ? effectivePointsAr[1].split(':')[0].trim() : canonical.overviewTitleAr) : ''),
+          overviewTitleEn: filled(footerMeta.card2TitleEn) || (effectivePointsEn[1] ? (effectivePointsEn[1].includes(':') ? effectivePointsEn[1].split(':')[0].trim() : canonical.overviewTitleEn) : ''),
+          overviewDescAr: filled(footerMeta.card2DescAr) || effectivePointsAr[1] || subtitleAr,
+          overviewDescEn: filled(footerMeta.card2DescEn) || effectivePointsEn[1] || subtitleEn,
           chips: effectiveChips,
           highlights: effectivePointsEn.map((p, pIdx) => ({
             titleEn: p,
@@ -838,6 +846,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
   // Keyboard navigation: Escape key NEVER closes accidentally when in fullscreen
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (zoomIndex !== null) return;
       if (['input', 'textarea'].includes((e.target as HTMLElement).tagName.toLowerCase())) return;
 
       if (e.key === 'Escape') {
@@ -867,7 +876,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [dir, nextSlide, prevSlide, onClose, isBrowserFullscreen, handleExitFullscreen, handleEnterFullscreen]);
+  }, [dir, nextSlide, prevSlide, onClose, isBrowserFullscreen, handleExitFullscreen, handleEnterFullscreen, zoomIndex]);
 
   const handleShareClick = () => {
     const url = shareToken ? `${window.location.origin}/p/${shareToken}` : window.location.href;
@@ -881,6 +890,16 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
   // 1. FULLSCREEN CYBER VIEW (Dynamically shown when in Fullscreen)
   // Matches Image 3 ("لو في عرض كامل الشاشة")
   // =================================================================
+  const imageLightbox = (
+    <SlideImageLightbox
+      images={currentSlide.images}
+      index={zoomIndex}
+      altTitle={isAr ? currentSlide.titleAr : currentSlide.titleEn}
+      onClose={() => setZoomIndex(null)}
+      onIndexChange={setZoomIndex}
+    />
+  );
+
   if (isBrowserFullscreen) {
     return (
       <div ref={containerRef} className="fixed inset-0 z-[100] bg-[#040C1A] text-white">
@@ -892,6 +911,10 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           descriptionEn={currentSlide.subtitleEn}
           pointsAr={currentSlide.pointsAr}
           pointsEn={currentSlide.pointsEn}
+          visionTitle={isAr ? currentSlide.visionTitleAr || currentSlide.visionTitleEn : currentSlide.visionTitleEn || currentSlide.visionTitleAr}
+          visionDesc={isAr ? currentSlide.visionDescAr || currentSlide.visionDescEn : currentSlide.visionDescEn || currentSlide.visionDescAr}
+          overviewTitle={isAr ? currentSlide.overviewTitleAr || currentSlide.overviewTitleEn : currentSlide.overviewTitleEn || currentSlide.overviewTitleAr}
+          overviewDesc={isAr ? currentSlide.overviewDescAr || currentSlide.overviewDescEn : currentSlide.overviewDescEn || currentSlide.overviewDescAr}
           images={currentSlide.images}
           currentSlideNum={currentIndex + 1}
           totalSlides={slides.length}
@@ -900,7 +923,9 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           onExitFullscreen={handleExitFullscreen}
           lang={lang}
           onToggleLang={toggleLanguage}
+          onImageClick={setZoomIndex}
         />
+        {imageLightbox}
       </div>
     );
   }
@@ -960,7 +985,12 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
             facebookUrl={currentSlide.facebookUrl}
             instagramUrl={currentSlide.instagramUrl}
             onClose={handleClose}
+            onImageClick={setZoomIndex}
             lang={lang}
+            visionTitle={isAr ? currentSlide.visionTitleAr || currentSlide.visionTitleEn : currentSlide.visionTitleEn || currentSlide.visionTitleAr}
+            visionDesc={isAr ? currentSlide.visionDescAr || currentSlide.visionDescEn : currentSlide.visionDescEn || currentSlide.visionDescAr}
+            overviewTitle={isAr ? currentSlide.overviewTitleAr || currentSlide.overviewTitleEn : currentSlide.overviewTitleEn || currentSlide.overviewTitleAr}
+            overviewDesc={isAr ? currentSlide.overviewDescAr || currentSlide.overviewDescEn : currentSlide.overviewDescEn || currentSlide.overviewDescAr}
           />
         </div>
 
@@ -984,6 +1014,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
             {isAr ? 'التالي' : 'Next'}
           </button>
         </div>
+        {imageLightbox}
       </div>
     );
   }
@@ -1164,7 +1195,8 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
                   >
                     {/* Miniature preview */}
                     <div className="w-full aspect-[16/9] rounded-xl overflow-hidden bg-slate-100 mb-2 border border-slate-100 relative">
-                      <img
+                      <LazyImage
+                        priority={isActive}
                         src={slide.thumbnailUrl}
                         alt={slideTitle}
                         className="w-full h-full object-cover"
@@ -1201,6 +1233,11 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
               subtitleAr={currentSlide.subtitleAr}
               subtitleEn={currentSlide.subtitleEn}
               images={currentSlide.images}
+              points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+              visionTitle={isAr ? currentSlide.visionTitleAr || currentSlide.visionTitleEn : currentSlide.visionTitleEn || currentSlide.visionTitleAr}
+              visionDesc={isAr ? currentSlide.visionDescAr || currentSlide.visionDescEn : currentSlide.visionDescEn || currentSlide.visionDescAr}
+              overviewTitle={isAr ? currentSlide.overviewTitleAr || currentSlide.overviewTitleEn : currentSlide.overviewTitleEn || currentSlide.overviewTitleAr}
+              overviewDesc={isAr ? currentSlide.overviewDescAr || currentSlide.overviewDescEn : currentSlide.overviewDescEn || currentSlide.overviewDescAr}
               chips={currentSlide.chips}
               websiteUrl={currentSlide.websiteUrl}
               twitterUrl={currentSlide.twitterUrl}
@@ -1208,6 +1245,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
               facebookUrl={currentSlide.facebookUrl}
               instagramUrl={currentSlide.instagramUrl}
               lang={lang}
+              onImageClick={setZoomIndex}
               className="w-full"
             />
           ) : (
@@ -1220,10 +1258,11 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
               subtitleEn={currentSlide.subtitleEn}
               badges={[isAr ? currentSlide.tagAr : currentSlide.tagEn, isAr ? 'نظرة عامة' : 'OVERVIEW']}
               imageUrl={currentSlide.images[0]?.url}
-              visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}
-              visionDesc={isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn}
-              overviewTitle={isAr ? currentSlide.overviewTitleAr : currentSlide.overviewTitleEn}
-              overviewDesc={isAr ? currentSlide.overviewDescAr : currentSlide.overviewDescEn}
+              points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+              visionTitle={isAr ? currentSlide.visionTitleAr || currentSlide.visionTitleEn : currentSlide.visionTitleEn || currentSlide.visionTitleAr}
+              visionDesc={isAr ? currentSlide.visionDescAr || currentSlide.visionDescEn : currentSlide.visionDescEn || currentSlide.visionDescAr}
+              overviewTitle={isAr ? currentSlide.overviewTitleAr || currentSlide.overviewTitleEn : currentSlide.overviewTitleEn || currentSlide.overviewTitleAr}
+              overviewDesc={isAr ? currentSlide.overviewDescAr || currentSlide.overviewDescEn : currentSlide.overviewDescEn || currentSlide.overviewDescAr}
               websiteUrl={currentSlide.websiteUrl}
               twitterUrl={currentSlide.twitterUrl}
               linkedinUrl={currentSlide.linkedinUrl}
@@ -1234,6 +1273,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
               onPrev={prevSlide}
               onNext={nextSlide}
               onToggleFullscreen={handleEnterFullscreen}
+              onImageClick={() => setZoomIndex(0)}
               lang={lang}
               className="w-full"
             />
@@ -1241,6 +1281,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
         </main>
 
       </div>
+      {imageLightbox}
     </div>
   );
 };

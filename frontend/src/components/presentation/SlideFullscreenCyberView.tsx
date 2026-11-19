@@ -7,6 +7,7 @@ import {
   Globe
 } from 'lucide-react';
 import { SlideImageItem } from './SlideMultiImagesView';
+import { LazyImage } from '../ui/LazyImage';
 
 interface SlideFullscreenCyberViewProps {
   tag?: string;
@@ -16,6 +17,10 @@ interface SlideFullscreenCyberViewProps {
   descriptionEn?: string;
   pointsAr?: string[];
   pointsEn?: string[];
+  visionTitle?: string;
+  visionDesc?: string;
+  overviewTitle?: string;
+  overviewDesc?: string;
   images?: SlideImageItem[];
   currentSlideNum?: number;
   totalSlides?: number;
@@ -24,6 +29,7 @@ interface SlideFullscreenCyberViewProps {
   onExitFullscreen: () => void;
   lang?: 'ar' | 'en';
   onToggleLang?: () => void;
+  onImageClick?: (index: number) => void;
   className?: string;
 }
 
@@ -58,6 +64,10 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
   descriptionEn = 'Your School First — Dedicated introduction, campus overview, vision & mission.',
   pointsAr = [],
   pointsEn = [],
+  visionTitle,
+  visionDesc,
+  overviewTitle,
+  overviewDesc,
   images,
   currentSlideNum = 1,
   totalSlides = 12,
@@ -66,6 +76,7 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
   onExitFullscreen,
   lang = 'ar',
   onToggleLang,
+  onImageClick,
   className = ''
 }) => {
   const isAr = lang === 'ar';
@@ -76,6 +87,10 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
   const effectivePoints = isAr
     ? (pointsAr && pointsAr.length > 0 ? pointsAr : pointsEn)
     : (pointsEn && pointsEn.length > 0 ? pointsEn : pointsAr);
+  const summaryCards = [
+    { title: visionTitle?.trim() || '', desc: visionDesc?.trim() || '' },
+    { title: overviewTitle?.trim() || '', desc: overviewDesc?.trim() || '' }
+  ].filter((card) => card.title || card.desc);
 
   const effectiveImages = images && images.length > 0 ? images.slice(0, 4) : DEFAULT_CYBER_IMAGES;
   const slideNumStr = String(currentSlideNum).padStart(2, '0');
@@ -141,9 +156,6 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
             <div className="space-y-3">
               {/* Main Content / Objective */}
               <div className="text-sm sm:text-base text-slate-200 leading-relaxed font-medium">
-                <span className="text-cyan-300 font-bold me-1.5 drop-shadow-xs block sm:inline">
-                  {isAr ? 'المحتوى الرئيسي:' : 'Main Content:'}
-                </span>
                 <span className="whitespace-pre-wrap">{effectiveDesc}</span>
               </div>
 
@@ -157,6 +169,17 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
                     </li>
                   ))}
                 </ul>
+              )}
+
+              {summaryCards.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                  {summaryCards.map((card, index) => (
+                    <div key={index} className="rounded-xl border border-cyan-500/25 bg-slate-950/50 p-3">
+                      {card.title && <h3 className="text-xs sm:text-sm font-black text-cyan-200 whitespace-pre-wrap">{card.title}</h3>}
+                      {card.desc && <p className="text-[11px] sm:text-xs text-slate-300 mt-1 leading-relaxed whitespace-pre-wrap">{card.desc}</p>}
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -172,8 +195,12 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
         {/* VISUALS COLUMN: Single Hero or 2x2 Grid (7 cols) */}
         <div className="lg:col-span-7 w-full h-full flex items-center justify-center">
           {effectiveImages.length === 1 ? (
-            <div className="relative w-full aspect-[16/10] max-h-[580px] rounded-2xl sm:rounded-3xl overflow-hidden border border-cyan-500/20 shadow-[0_0_25px_rgba(0,0,0,0.6)] group bg-slate-900">
-              <img
+            <div
+              onClick={() => onImageClick?.(0)}
+              className={`relative w-full aspect-[16/10] max-h-[580px] rounded-2xl sm:rounded-3xl overflow-hidden border border-cyan-500/20 shadow-[0_0_25px_rgba(0,0,0,0.6)] group bg-slate-900 ${onImageClick ? 'cursor-zoom-in' : ''}`}
+            >
+              <LazyImage
+                priority
                 src={effectiveImages[0].url}
                 alt={effectiveTitle}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -188,9 +215,11 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
                 return (
                   <div
                     key={idx}
-                    className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-cyan-500/20 shadow-[0_0_20px_rgba(0,0,0,0.5)] group bg-slate-900"
+                    onClick={() => onImageClick?.(idx)}
+                    className={`relative rounded-2xl sm:rounded-3xl overflow-hidden border border-cyan-500/20 shadow-[0_0_20px_rgba(0,0,0,0.5)] group bg-slate-900 ${onImageClick ? 'cursor-zoom-in' : ''}`}
                   >
-                    <img
+                    <LazyImage
+                      priority
                       src={img.url}
                       alt={label || `Visual ${idx + 1}`}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"

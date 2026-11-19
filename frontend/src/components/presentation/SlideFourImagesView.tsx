@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { SlideImageItem } from './SlideMultiImagesView';
 import { SlideSocialFooter } from './SlideSocialFooter';
+import { LazyImage } from '../ui/LazyImage';
 
 interface SlideFourImagesViewProps {
   titleAr?: string;
@@ -16,6 +17,11 @@ interface SlideFourImagesViewProps {
   subtitleEn?: string;
   badges?: Array<{ label: string; colorClass: string }>;
   images?: SlideImageItem[];
+  points?: string[];
+  visionTitle?: string;
+  visionDesc?: string;
+  overviewTitle?: string;
+  overviewDesc?: string;
   chips?: Array<{
     titleEn: string;
     titleAr: string;
@@ -100,6 +106,11 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
   subtitleEn,
   badges,
   images = DEFAULT_CAMPUS_IMAGES,
+  points = [],
+  visionTitle,
+  visionDesc,
+  overviewTitle,
+  overviewDesc,
   chips = DEFAULT_CHIPS,
   onImageClick,
   lang = 'ar',
@@ -114,6 +125,11 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
   const effectiveTitle = isAr ? (titleAr || titleEn) : (titleEn || titleAr);
   const effectiveSubtitle = subtitle || (isAr ? (subtitleAr || subtitleEn) : (subtitleEn || subtitleAr));
   const effectiveBadges = badges || (isAr ? DEFAULT_BADGES_AR : DEFAULT_BADGES_EN);
+  const effectiveVisionTitle = visionTitle?.trim() || '';
+  const effectiveVisionDesc = visionDesc?.trim() || '';
+  const effectiveOverviewTitle = overviewTitle?.trim() || '';
+  const effectiveOverviewDesc = overviewDesc?.trim() || '';
+  const hasSummaryCards = Boolean(effectiveVisionTitle || effectiveVisionDesc || effectiveOverviewTitle || effectiveOverviewDesc);
   const effectiveImages = images && images.length >= 2 ? images.slice(0, 4) : DEFAULT_CAMPUS_IMAGES;
 
   return (
@@ -150,8 +166,44 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
 
           {/* Slide Content with exact line breaks, empty lines, and spacing */}
           {effectiveSubtitle && (
-            <div className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed whitespace-pre-wrap max-h-[360px] lg:max-h-[420px] overflow-y-auto pe-2">
+            <div className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed whitespace-pre-wrap max-h-[180px] lg:max-h-[220px] overflow-y-auto pe-2">
               {effectiveSubtitle}
+            </div>
+          )}
+
+          {points.length > 0 && (
+            <ul className="space-y-1.5">
+              {points.map((point, index) => (
+                <li key={index} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
+                  <span className="leading-snug whitespace-pre-wrap">{point}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {hasSummaryCards && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              {(effectiveVisionTitle || effectiveVisionDesc) && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
+                  {effectiveVisionTitle && (
+                    <h3 className="text-xs sm:text-sm font-black text-slate-900 whitespace-pre-wrap">{effectiveVisionTitle}</h3>
+                  )}
+                  {effectiveVisionDesc && (
+                    <p className="text-[11px] sm:text-xs text-slate-600 mt-1 leading-relaxed whitespace-pre-wrap">{effectiveVisionDesc}</p>
+                  )}
+                </div>
+              )}
+              {(effectiveOverviewTitle || effectiveOverviewDesc) && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
+                  {effectiveOverviewTitle && (
+                    <h3 className="text-xs sm:text-sm font-black text-slate-900 whitespace-pre-wrap">{effectiveOverviewTitle}</h3>
+                  )}
+                  {effectiveOverviewDesc && (
+                    <p className="text-[11px] sm:text-xs text-slate-600 mt-1 leading-relaxed whitespace-pre-wrap">{effectiveOverviewDesc}</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -166,9 +218,10 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
                 <div
                   key={idx}
                   onClick={() => onImageClick && onImageClick(idx)}
-                  className="relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[16/10] bg-slate-100 border border-slate-200/80 shadow-2xs group cursor-pointer"
+                  className={`relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[16/10] bg-slate-100 border border-slate-200/80 shadow-2xs group ${onImageClick ? 'cursor-zoom-in' : 'cursor-pointer'}`}
                 >
-                  <img
+                  <LazyImage
+                    priority
                     src={img.url}
                     alt={caption || `Campus Photo ${idx + 1}`}
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -211,9 +264,9 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 pt-2 border-t border-slate-100/90 mt-2">
           {chips.map((chip, idx) => {
             const Icon = chip.icon || Building2;
-            const chipLabel = (chip.titleEn && chip.titleAr)
-              ? `${chip.titleEn} • ${chip.titleAr}`
-              : (isAr ? chip.titleAr || chip.titleEn : chip.titleEn || chip.titleAr);
+            const chipLabel = isAr
+              ? (chip.titleAr || chip.titleEn)
+              : (chip.titleEn || chip.titleAr);
 
             return (
               <div

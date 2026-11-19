@@ -4,9 +4,11 @@ import {
   LayoutGrid,
   ChevronRight,
   ChevronLeft,
-  Maximize2
+  Maximize2,
+  ZoomIn
 } from 'lucide-react';
 import { SlideSocialFooter } from './SlideSocialFooter';
+import { LazyImage } from '../ui/LazyImage';
 
 interface SlideSingleImageViewProps {
   titleEn?: string;
@@ -17,6 +19,7 @@ interface SlideSingleImageViewProps {
   badges?: string[];
   imageUrl?: string;
   imageAlt?: string;
+  points?: string[];
   visionTitle?: string;
   visionDesc?: string;
   overviewTitle?: string;
@@ -26,6 +29,7 @@ interface SlideSingleImageViewProps {
   onPrev?: () => void;
   onNext?: () => void;
   onToggleFullscreen?: () => void;
+  onImageClick?: () => void;
   lang?: 'ar' | 'en';
   websiteUrl?: string;
   twitterUrl?: string;
@@ -46,6 +50,7 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
   badges = ['VISION', 'OVERVIEW'],
   imageUrl = FALLBACK_HERO,
   imageAlt = 'Slide Hero Photo',
+  points = [],
   visionTitle,
   visionDesc,
   overviewTitle,
@@ -55,6 +60,7 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
   onPrev,
   onNext,
   onToggleFullscreen,
+  onImageClick,
   lang = 'ar',
   websiteUrl,
   twitterUrl,
@@ -108,9 +114,20 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
 
             {/* Subtitle / Content with exact preserved line breaks and spacing */}
             {effectiveSubtitle && (
-              <div className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed whitespace-pre-wrap max-h-[260px] lg:max-h-[340px] overflow-y-auto pe-2">
+              <div className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed whitespace-pre-wrap max-h-[180px] lg:max-h-[220px] overflow-y-auto pe-2">
                 {effectiveSubtitle}
               </div>
+            )}
+
+            {points.length > 0 && (
+              <ul className="space-y-1.5 pt-1">
+                {points.map((point, index) => (
+                  <li key={index} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
+                    <span className="leading-snug whitespace-pre-wrap">{point}</span>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
@@ -164,8 +181,13 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
 
         {/* COLUMN 2: Middle Hero Image (جنب المحتوى) */}
         <div className="w-full lg:w-[48%] flex flex-col justify-center min-h-[240px] sm:min-h-[280px] lg:min-h-[380px]">
-          <div className="relative w-full h-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-slate-200/80 group bg-slate-100 flex items-center justify-center min-h-[240px] max-h-[460px]">
-            <img
+          <div
+            onClick={onImageClick}
+            className={`relative w-full h-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-slate-200/80 group bg-slate-100 flex items-center justify-center min-h-[240px] max-h-[460px] ${onImageClick ? 'cursor-zoom-in' : ''}`}
+            title={onImageClick ? 'انقر لتكبير الصورة' : undefined}
+          >
+            <LazyImage
+              priority
               src={imageUrl || FALLBACK_HERO}
               alt={imageAlt}
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
@@ -175,6 +197,12 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/20 via-transparent to-transparent pointer-events-none" />
+            {onImageClick && (
+              <div className="absolute top-2.5 end-2.5 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 text-white px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 pointer-events-none">
+                <ZoomIn className="w-3.5 h-3.5" />
+                <span>تكبير</span>
+              </div>
+            )}
           </div>
         </div>
 

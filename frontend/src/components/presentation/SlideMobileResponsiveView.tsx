@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { SlideImageItem } from './SlideMultiImagesView';
 import { SlideSocialFooter } from './SlideSocialFooter';
+import { LazyImage } from '../ui/LazyImage';
 
 interface SlideMobileResponsiveViewProps {
   schoolNameEn?: string;
@@ -23,7 +24,12 @@ interface SlideMobileResponsiveViewProps {
   }>;
   asPhoneMockup?: boolean;
   onClose?: () => void;
+  onImageClick?: (index: number) => void;
   lang?: 'ar' | 'en';
+  visionTitle?: string;
+  visionDesc?: string;
+  overviewTitle?: string;
+  overviewDesc?: string;
   websiteUrl?: string;
   twitterUrl?: string;
   linkedinUrl?: string;
@@ -81,7 +87,12 @@ export const SlideMobileResponsiveView: React.FC<SlideMobileResponsiveViewProps>
   highlights = DEFAULT_HIGHLIGHTS,
   asPhoneMockup = false,
   onClose,
+  onImageClick,
   lang = 'ar',
+  visionTitle,
+  visionDesc,
+  overviewTitle,
+  overviewDesc,
   websiteUrl,
   twitterUrl,
   linkedinUrl,
@@ -173,11 +184,13 @@ export const SlideMobileResponsiveView: React.FC<SlideMobileResponsiveViewProps>
             {effectiveFacilities.map((facility, idx) => (
               <div
                 key={idx}
+                onClick={() => onImageClick?.(idx)}
                 className={`relative rounded-2xl overflow-hidden bg-slate-200 shadow-2xs border border-slate-200/80 group ${
                   effectiveFacilities.length === 1 ? 'aspect-[16/10] w-full' : 'aspect-[4/3]'
-                }`}
+                } ${onImageClick ? 'cursor-zoom-in' : ''}`}
               >
-                <img
+                <LazyImage
+                  priority
                   src={facility.url}
                   alt={facility.title || `Facility ${idx + 1}`}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -222,11 +235,8 @@ export const SlideMobileResponsiveView: React.FC<SlideMobileResponsiveViewProps>
             
             {/* Left Content */}
             <div className="flex-1 space-y-0.5 text-start">
-              <div className="text-xs sm:text-sm font-black text-slate-900 leading-tight">
-                {activeHighlight.titleEn}
-              </div>
-              <div className="text-xs font-bold text-cyan-800" dir="rtl">
-                {activeHighlight.titleAr}
+              <div className="text-xs sm:text-sm font-black text-slate-900 leading-tight whitespace-pre-wrap">
+                {isAr ? (activeHighlight.titleAr || activeHighlight.titleEn) : (activeHighlight.titleEn || activeHighlight.titleAr)}
               </div>
             </div>
 
@@ -261,6 +271,20 @@ export const SlideMobileResponsiveView: React.FC<SlideMobileResponsiveViewProps>
             ))}
           </div>
         </div>
+
+        {[{ title: visionTitle, desc: visionDesc }, { title: overviewTitle, desc: overviewDesc }]
+          .filter((card) => card.title?.trim() || card.desc?.trim()).length > 0 && (
+          <div className="grid grid-cols-1 gap-2 px-1">
+            {[{ title: visionTitle, desc: visionDesc }, { title: overviewTitle, desc: overviewDesc }]
+              .filter((card) => card.title?.trim() || card.desc?.trim())
+              .map((card, index) => (
+                <div key={index} className="rounded-2xl border border-slate-200 bg-white p-3">
+                  {card.title && <h3 className="text-xs font-black text-slate-900 whitespace-pre-wrap">{card.title}</h3>}
+                  {card.desc && <p className="text-[11px] text-slate-600 mt-1 leading-relaxed whitespace-pre-wrap">{card.desc}</p>}
+                </div>
+              ))}
+          </div>
+        )}
 
         {/* Dynamic Social & Website Footer */}
         <div className="px-2 pt-2">

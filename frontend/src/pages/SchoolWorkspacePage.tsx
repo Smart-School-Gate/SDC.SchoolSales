@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -41,7 +41,7 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { SlideVisualPreview } from '../components/presentation/SlideVisualPreview';
-import { ExecutivePresentationView } from '../components/presentation/ExecutivePresentationView';
+import { LazyExecutivePresentationView } from '../components/presentation/loadExecutivePresentationView';
 import { api } from '../services/api';
 import {
   SchoolDetailDto,
@@ -1393,17 +1393,19 @@ export const SchoolWorkspacePage: React.FC = () => {
       {/* FULLSCREEN KEYNOTE EXECUTIVE PRESENTATION                */}
       {/* ======================================================== */}
       {isFullscreen && activePresentation && (
-        <ExecutivePresentationView
-          presentation={activePresentation}
-          initialSlideIndex={currentSlideIndex}
-          onClose={() => setIsFullscreen(false)}
-          onSelectAction={() => {
-            setIsFullscreen(false);
-            setActiveTab('visits');
-            setIsLogVisitModalOpen(true);
-          }}
-          schoolName={school.name}
-        />
+        <Suspense fallback={null}>
+          <LazyExecutivePresentationView
+            presentation={activePresentation}
+            initialSlideIndex={currentSlideIndex}
+            onClose={() => setIsFullscreen(false)}
+            onSelectAction={() => {
+              setIsFullscreen(false);
+              setActiveTab('visits');
+              setIsLogVisitModalOpen(true);
+            }}
+            schoolName={school.name}
+          />
+        </Suspense>
       )}
 
       {/* ======================================================== */}

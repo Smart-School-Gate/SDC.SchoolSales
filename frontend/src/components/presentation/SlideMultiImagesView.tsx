@@ -1,21 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   ZoomIn,
-  ZoomOut,
-  X,
-  ChevronRight,
-  ChevronLeft,
-  ExternalLink,
   LayoutGrid,
   Maximize2
 } from 'lucide-react';
+import { SlideImageItem, SlideImageLightbox } from './SlideImageLightbox';
+import { LazyImage } from '../ui/LazyImage';
 
-export interface SlideImageItem {
-  url: string;
-  title?: string;
-  subtitle?: string;
-  caption?: string; // backwards compatibility
-}
+export type { SlideImageItem };
 
 export const parseSlideImages = (imageUrlRaw?: string | null, fallbackUrl?: string): SlideImageItem[] => {
   if (!imageUrlRaw || !imageUrlRaw.trim()) {
@@ -102,29 +94,10 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
 
   // Lightbox Zoom Modal state
   const [zoomedIndex, setZoomedIndex] = useState<number | null>(null);
-  const [isScaleExpanded, setIsScaleExpanded] = useState(false);
 
   // View mode for 4 images: 'grid' (2x2 mosaic) or 'focus' (interactive spotlight)
   const [fourViewMode, setFourViewMode] = useState<'grid' | 'focus'>('grid');
   const [activeFocusIdx, setActiveFocusIdx] = useState(0);
-
-  // Keyboard navigation for zoom lightbox
-  useEffect(() => {
-    if (zoomedIndex === null) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setZoomedIndex(null);
-      } else if (e.key === 'ArrowRight') {
-        setIsScaleExpanded(false);
-        setZoomedIndex(prev => (prev !== null ? (prev + 1) % validImages.length : 0));
-      } else if (e.key === 'ArrowLeft') {
-        setIsScaleExpanded(false);
-        setZoomedIndex(prev => (prev !== null ? (prev - 1 + validImages.length) % validImages.length : 0));
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [zoomedIndex, validImages.length]);
 
   if (count === 0) {
     return null;
@@ -132,7 +105,6 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
 
   const handleOpenZoom = (e: React.MouseEvent, index: number) => {
     e.stopPropagation();
-    setIsScaleExpanded(false);
     setZoomedIndex(index);
   };
 
@@ -150,7 +122,7 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
             className="relative w-full h-full flex-1 min-h-0 rounded-2xl sm:rounded-3xl overflow-hidden group cursor-zoom-in border border-slate-200/80 shadow-xs"
             title="انقر لتكبير الصورة بكامل الحجم"
           >
-            <img
+            <LazyImage
               src={validImages[0].url}
               alt={validImages[0].title || validImages[0].caption || altTitle || 'Slide Visual'}
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -203,7 +175,7 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
                   title="انقر لتكبير الصورة بكامل الحجم"
                 >
                   <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden aspect-[4/3] bg-slate-100 shadow-2xs border border-slate-200/80 group-hover:border-cyan-400 transition-all flex-1 min-h-0">
-                    <img
+                    <LazyImage
                       src={img.url}
                       alt={img.title || img.caption || `صورة ${idx + 1}`}
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -250,7 +222,7 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
                   title="انقر لتكبير الصورة بكامل الحجم"
                 >
                   <div className="relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[4/3] bg-slate-100 shadow-2xs border border-slate-200/80 group-hover:border-cyan-400 transition-all flex-1 min-h-0">
-                    <img
+                    <LazyImage
                       src={img.url}
                       alt={img.title || img.caption || `صورة ${idx + 1}`}
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -342,7 +314,7 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
                   >
                     {/* Rounded Image Box with Centered Dark Frosted Overlay Pill Badge */}
                     <div className="relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[16/10] bg-slate-100 border border-slate-200/80 group-hover:border-cyan-400 group-hover:shadow-xs transition-all flex-1 min-h-[105px] sm:min-h-[135px] flex items-center justify-center">
-                      <img
+                      <LazyImage
                         src={img.url}
                         alt={img.title || img.caption || `صورة ${idx + 1}`}
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -401,7 +373,7 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
                       className="relative rounded-2xl overflow-hidden bg-slate-50/90 border border-slate-200 flex-1 min-h-[180px] flex items-center justify-center group cursor-zoom-in"
                       title="انقر لتكبير الصورة بكامل الحجم"
                     >
-                      <img
+                      <LazyImage
                         src={focusedImg.url}
                         alt={focusedImg.title || focusedImg.caption}
                         className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
@@ -430,119 +402,13 @@ export const SlideMultiImagesView: React.FC<SlideMultiImagesViewProps> = ({
         )}
       </div>
 
-      {/* ----------------------------------------------------------------- */}
-      {/* 2. FULL-RESOLUTION INTERACTIVE LIGHTBOX & ZOOM MODAL             */}
-      {/* ----------------------------------------------------------------- */}
-      {zoomedIndex !== null && validImages[zoomedIndex] && (
-        <div
-          dir="rtl"
-          onClick={() => setZoomedIndex(null)}
-          className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-6 select-none"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-5xl w-full max-h-[92vh] flex flex-col items-center justify-between"
-          >
-            {/* Top Bar inside modal */}
-            <div className="w-full flex items-center justify-between text-white pb-3 px-1 border-b border-white/10">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-mono font-bold text-cyan-300 bg-cyan-950/90 px-2.5 py-0.5 rounded-full border border-cyan-800 shrink-0">
-                  {zoomedIndex + 1} / {validImages.length}
-                </span>
-                <span className="text-xs sm:text-sm font-bold text-slate-100 truncate">
-                  {validImages[zoomedIndex]?.title || validImages[zoomedIndex]?.caption || altTitle || 'عرض الصورة بكامل الحجم'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsScaleExpanded(prev => !prev)}
-                  className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
-                  title={isScaleExpanded ? 'إعادة الحجم الافتراضي' : 'تكبير إضافي (Zoom In)'}
-                >
-                  {isScaleExpanded ? <ZoomOut className="w-4 h-4 text-cyan-400" /> : <ZoomIn className="w-4 h-4" />}
-                </button>
-                <a
-                  href={validImages[zoomedIndex]?.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
-                  title="فتح الصورة في علامة تبويب جديدة"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setZoomedIndex(null)}
-                  className="p-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-600 text-white transition cursor-pointer"
-                  title="إغلاق (Esc)"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Main Stage Image with Zoom & Navigation */}
-            <div className="relative w-full flex items-center justify-center overflow-auto max-h-[72vh] my-3 rounded-2xl bg-black/60 border border-white/10 p-2">
-              <img
-                src={validImages[zoomedIndex]?.url}
-                alt={validImages[zoomedIndex]?.title || 'Full resolution view'}
-                className={`max-w-full max-h-[68vh] object-contain transition-transform duration-300 ${
-                  isScaleExpanded ? 'scale-150 cursor-zoom-out' : 'scale-100 cursor-zoom-in'
-                }`}
-                onClick={() => setIsScaleExpanded(prev => !prev)}
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  if (target.src !== FALLBACK_IMG) target.src = FALLBACK_IMG;
-                }}
-              />
-
-              {/* Navigation Arrows if more than 1 image */}
-              {validImages.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsScaleExpanded(false);
-                      setZoomedIndex((zoomedIndex - 1 + validImages.length) % validImages.length);
-                    }}
-                    className="absolute start-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-cyan-600 text-white flex items-center justify-center border border-white/20 transition shadow-lg cursor-pointer"
-                    title="الصورة السابقة"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsScaleExpanded(false);
-                      setZoomedIndex((zoomedIndex + 1) % validImages.length);
-                    }}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-cyan-600 text-white flex items-center justify-center border border-white/20 transition shadow-lg cursor-pointer"
-                    title="الصورة التالية"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* Bottom Caption Pill */}
-            {(validImages[zoomedIndex]?.title || validImages[zoomedIndex]?.subtitle || validImages[zoomedIndex]?.caption) && (
-              <div className="bg-slate-900/90 border border-slate-700/80 px-4 py-2 rounded-xl text-white text-xs sm:text-sm font-semibold max-w-2xl text-center shadow-lg">
-                <span className="font-bold text-white block">
-                  {validImages[zoomedIndex]?.title || validImages[zoomedIndex]?.caption}
-                </span>
-                {validImages[zoomedIndex]?.subtitle && (
-                  <span className="text-xs text-slate-300 block mt-0.5">
-                    {validImages[zoomedIndex]?.subtitle}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <SlideImageLightbox
+        images={validImages}
+        index={zoomedIndex}
+        altTitle={altTitle}
+        onClose={() => setZoomedIndex(null)}
+        onIndexChange={setZoomedIndex}
+      />
     </>
   );
 };

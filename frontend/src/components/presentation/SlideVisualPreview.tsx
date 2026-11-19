@@ -11,6 +11,7 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { SlideCategory } from '../../types';
+import { LazyImage } from '../ui/LazyImage';
 
 interface SlideVisualPreviewProps {
   category: SlideCategory;
@@ -26,7 +27,7 @@ export const SlideVisualPreview: React.FC<SlideVisualPreviewProps> = ({
   if (imageUrl) {
     return (
       <div className="relative group overflow-hidden rounded-xl border border-slate-200/90 shadow-2xs bg-white p-2">
-        <img
+        <LazyImage
           src={imageUrl}
           alt={slideTitle}
           className="w-full h-56 sm:h-72 object-cover rounded-lg transition-transform duration-500 group-hover:scale-105"

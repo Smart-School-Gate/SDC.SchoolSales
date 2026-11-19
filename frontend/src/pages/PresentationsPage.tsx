@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   SlideMultiImagesView,
@@ -42,7 +42,8 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import { ExecutivePresentationView } from '../components/presentation/ExecutivePresentationView';
+import { LazyExecutivePresentationView } from '../components/presentation/loadExecutivePresentationView';
+import { LazyImage } from '../components/ui/LazyImage';
 import {
   parseSlideFooterMetadata,
   serializeSlideFooterMetadata,
@@ -1199,14 +1200,41 @@ export const PresentationsPage: React.FC = () => {
               const displayTitle = isCardAr ? (slide.slideTitleAr || slide.slideTitleEn) : (slide.slideTitleEn || slide.slideTitleAr);
               const displayContent = isCardAr ? (slide.contentAr || slide.contentEn) : (slide.contentEn || slide.contentAr);
 
-              let cardPoints: string[] = [];
-              try {
-                const jsonStr = isCardAr ? (slide.keyPointsArJson || slide.keyPointsEnJson) : (slide.keyPointsEnJson || slide.keyPointsArJson);
-                if (jsonStr) {
-                  const parsed = JSON.parse(jsonStr);
-                  if (Array.isArray(parsed)) cardPoints = parsed;
+              const readPoints = (json?: string | null) => {
+                try {
+                  if (!json) return [] as string[];
+                  const parsed = JSON.parse(json);
+                  return Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string' && item.trim()) : [];
+                } catch {
+                  return [] as string[];
                 }
-              } catch {}
+              };
+              const pointsAr = readPoints(slide.keyPointsArJson);
+              const pointsEn = readPoints(slide.keyPointsEnJson);
+              const cardPoints = isCardAr
+                ? (pointsAr.length > 0 ? pointsAr : pointsEn)
+                : (pointsEn.length > 0 ? pointsEn : pointsAr);
+              const pointTitle = (point?: string) => point?.includes(':') ? point.split(':')[0].trim() : point;
+
+              const footerMeta = parseSlideFooterMetadata(slide.notes);
+              const summaryCards = [
+                {
+                  title: isCardAr
+                    ? (footerMeta.card1TitleAr || footerMeta.card1TitleEn || pointTitle(pointsAr[0] || pointsEn[0]))
+                    : (footerMeta.card1TitleEn || footerMeta.card1TitleAr || pointTitle(pointsEn[0] || pointsAr[0])),
+                  desc: isCardAr
+                    ? (footerMeta.card1DescAr || footerMeta.card1DescEn || pointsAr[0] || pointsEn[0])
+                    : (footerMeta.card1DescEn || footerMeta.card1DescAr || pointsEn[0] || pointsAr[0])
+                },
+                {
+                  title: isCardAr
+                    ? (footerMeta.card2TitleAr || footerMeta.card2TitleEn || pointTitle(pointsAr[1] || pointsEn[1]))
+                    : (footerMeta.card2TitleEn || footerMeta.card2TitleAr || pointTitle(pointsEn[1] || pointsAr[1])),
+                  desc: isCardAr
+                    ? (footerMeta.card2DescAr || footerMeta.card2DescEn || pointsAr[1] || pointsEn[1])
+                    : (footerMeta.card2DescEn || footerMeta.card2DescAr || pointsEn[1] || pointsAr[1])
+                }
+              ].filter((card) => card.title?.trim() || card.desc?.trim());
 
               const isSingleImage = parsedImages.length <= 1;
 
@@ -1226,7 +1254,7 @@ export const PresentationsPage: React.FC = () => {
                     <div className="flex flex-col sm:flex-row gap-3.5 flex-1 min-h-0 mb-3" dir={isCardAr ? 'rtl' : 'ltr'}>
                       {/* Single Image Column */}
                       <div className="w-full sm:w-[46%] rounded-xl overflow-hidden relative group/img bg-slate-100 border border-slate-200/80 aspect-[16/11] sm:aspect-auto min-h-[160px] sm:min-h-[190px] flex items-center justify-center shrink-0 shadow-2xs">
-                        <img
+                        <LazyImage
                           src={parsedImages[0]?.url || effectiveImgUrl}
                           alt={displayTitle}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover/img:scale-105"
@@ -1275,13 +1303,24 @@ export const PresentationsPage: React.FC = () => {
 
                           {cardPoints.length > 0 && (
                             <ul className="space-y-1 border-t border-slate-100 pt-1.5">
-                              {cardPoints.slice(0, 3).map((pt, pIdx) => (
+                              {cardPoints.map((pt, pIdx) => (
                                 <li key={pIdx} className="text-[10px] sm:text-[11px] text-slate-600 flex items-start gap-1.5 leading-snug">
                                   <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
-                                  <span className="whitespace-pre-wrap line-clamp-2">{pt}</span>
+                                  <span className="whitespace-pre-wrap">{pt}</span>
                                 </li>
                               ))}
                             </ul>
+                          )}
+
+                          {summaryCards.length > 0 && (
+                            <div className="grid grid-cols-1 gap-1.5 pt-1.5">
+                              {summaryCards.map((card, cardIndex) => (
+                                <div key={cardIndex} className="rounded-lg border border-cyan-100 bg-cyan-50/60 px-2 py-1.5">
+                                  {card.title && <div className="text-[10px] font-black text-slate-800 whitespace-pre-wrap">{card.title}</div>}
+                                  {card.desc && <div className="text-[10px] text-slate-600 leading-snug whitespace-pre-wrap">{card.desc}</div>}
+                                </div>
+                              ))}
+                            </div>
                           )}
                         </div>
                       </div>
@@ -1335,13 +1374,24 @@ export const PresentationsPage: React.FC = () => {
 
                         {cardPoints.length > 0 && (
                           <ul className="space-y-1 border-t border-slate-100 pt-1.5">
-                            {cardPoints.slice(0, 3).map((pt, pIdx) => (
+                            {cardPoints.map((pt, pIdx) => (
                               <li key={pIdx} className="text-[10px] sm:text-[11px] text-slate-600 flex items-start gap-1.5 leading-snug">
                                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
-                                <span className="whitespace-pre-wrap line-clamp-2">{pt}</span>
+                                <span className="whitespace-pre-wrap">{pt}</span>
                               </li>
                             ))}
                           </ul>
+                        )}
+
+                        {summaryCards.length > 0 && (
+                          <div className="grid grid-cols-1 gap-1.5 pt-1.5">
+                            {summaryCards.map((card, cardIndex) => (
+                              <div key={cardIndex} className="rounded-lg border border-cyan-100 bg-cyan-50/60 px-2 py-1.5">
+                                {card.title && <div className="text-[10px] font-black text-slate-800 whitespace-pre-wrap">{card.title}</div>}
+                                {card.desc && <div className="text-[10px] text-slate-600 leading-snug whitespace-pre-wrap">{card.desc}</div>}
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -2409,13 +2459,15 @@ export const PresentationsPage: React.FC = () => {
       {/* 6. FULLSCREEN EXECUTIVE CLIENT PRESENTATION VIEWER       */}
       {/* ======================================================== */}
       {isFullscreen && selectedPres && (
-        <ExecutivePresentationView
-          presentation={selectedPres}
-          initialSlideIndex={currentSlideIndex}
-          onClose={() => setIsFullscreen(false)}
-          defaultLanguage={language as 'ar' | 'en'}
-          schoolName={selectedPres.schoolName}
-        />
+        <Suspense fallback={null}>
+          <LazyExecutivePresentationView
+            presentation={selectedPres}
+            initialSlideIndex={currentSlideIndex}
+            onClose={() => setIsFullscreen(false)}
+            defaultLanguage={language as 'ar' | 'en'}
+            schoolName={selectedPres.schoolName}
+          />
+        </Suspense>
       )}
 
     </div>

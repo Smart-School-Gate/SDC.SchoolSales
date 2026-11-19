@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Sparkles, AlertCircle, ArrowLeft, Globe } from 'lucide-react';
 import { api } from '../services/api';
 import { PublicPresentationDto } from '../types';
-import { ExecutivePresentationView } from '../components/presentation/ExecutivePresentationView';
+import { LazyExecutivePresentationView, loadExecutivePresentationView } from '../components/presentation/loadExecutivePresentationView';
+
+void loadExecutivePresentationView();
 
 const publicLoadPromises = new Map<string, Promise<{ presentation: PublicPresentationDto | null; errorMessage: string | null }>>();
 
@@ -133,7 +135,8 @@ export const PublicPresentationPage: React.FC = () => {
   }
 
   return (
-    <ExecutivePresentationView
+    <Suspense fallback={null}>
+    <LazyExecutivePresentationView
       presentation={presentation as any}
       schoolName={presentation.schoolName}
       defaultLanguage="ar"
@@ -148,5 +151,6 @@ export const PublicPresentationPage: React.FC = () => {
         }
       }}
     />
+    </Suspense>
   );
 };
