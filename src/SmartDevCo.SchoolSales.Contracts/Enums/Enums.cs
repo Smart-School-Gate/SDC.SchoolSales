@@ -112,5 +112,21 @@ public enum SlideCategory
     SmartSchool = 2,
     Academy = 3,
     ValueProposition = 4,
-    Closing = 5
+    Closing = 5,
+    CoverIntroduction = 6,
+    ExecutiveOverview = 7,
+    CompanyProfile = 8,
+    TechnologyCapabilities = 9,
+    StrategicPartnershipVision = 10,
+    PotentialSolutionAreas = 11,
+    EducationRootacaSms = 12,
+    EducationRootacaAcademy = 13,
+    HealthcareManagement = 14,
+    SmartAgriculture = 15,
+    EnterpriseDigitalTransformation = 16,
+    PartnershipBusinessModel = 17,
+    TargetMarketsCustomers = 18,
+    WhySmartDevCo = 19,
+    ProposedNextSteps = 20,
+    ClosingContactInformation = 21
 }

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { SlideSingleImageView } from './SlideSingleImageView';
 import { SlideFourImagesView } from './SlideFourImagesView';
 import { SlideFullscreenCyberView } from './SlideFullscreenCyberView';
-import { SlideMobileResponsiveView } from './SlideMobileResponsiveView';
 import { SlideImageItem, parseSlideImages } from './SlideMultiImagesView';
 import { parseSlideFooterMetadata } from './SlideSocialFooter';
 import { SlideImageLightbox } from './SlideImageLightbox';
@@ -30,7 +29,12 @@ import {
   Globe
 } from 'lucide-react';
 import { PresentationDto } from '../../types';
+import { SlideCategory } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
+import { getSlideCategoryLabel } from './slideCategories';
+import { LinkifiedText } from './LinkifiedText';
+import { PRESENTATION_SLIDE_CATEGORIES } from './slideCategories';
+import { CategoryPresentationSlide } from './CategoryPresentationSlide';
 
 export interface ExecutivePresentationViewProps {
   presentation?: PresentationDto;
@@ -54,6 +58,7 @@ interface DynamicSlide {
   subtitleEn: string;
   tagAr: string;
   tagEn: string;
+  category?: SlideCategory;
   pointsAr: string[];
   pointsEn: string[];
   images: SlideImageItem[];
@@ -680,17 +685,16 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
   const slides: DynamicSlide[] = useMemo(() => {
     if (presentation?.slides && presentation.slides.length > 0) {
       return presentation.slides.map((s, idx) => {
-        const canonical = CANONICAL_SLIDES[idx % CANONICAL_SLIDES.length];
         const parsedImgs = parseSlideImages(s.imageUrl);
-        const effectiveImgs = parsedImgs.length > 0 ? parsedImgs : canonical.images;
+        const effectiveImgs = parsedImgs.filter(image => image.url?.trim());
 
-        let titleEn = s.slideTitleEn || s.slideTitleAr || canonical.titleEn;
-        let titleAr = s.slideTitleAr || s.slideTitleEn || canonical.titleAr;
+        let titleEn = s.slideTitleEn?.trim() || '';
+        let titleAr = s.slideTitleAr?.trim() || '';
         titleEn = titleEn.replace(/\[School Name\]/gi, effectiveSchoolName).replace(/\[اسم المدرسة\]/gi, effectiveSchoolName);
         titleAr = titleAr.replace(/\[School Name\]/gi, effectiveSchoolName).replace(/\[اسم المدرسة\]/gi, effectiveSchoolName);
 
-        let subtitleEn = s.contentEn || s.contentAr || canonical.subtitleEn;
-        let subtitleAr = s.contentAr || s.contentEn || canonical.subtitleAr;
+        let subtitleEn = s.contentEn?.trim() || '';
+        let subtitleAr = s.contentAr?.trim() || '';
         subtitleEn = subtitleEn.replace(/\[School Name\]/gi, effectiveSchoolName).replace(/\[اسم المدرسة\]/gi, effectiveSchoolName);
         subtitleAr = subtitleAr.replace(/\[School Name\]/gi, effectiveSchoolName).replace(/\[اسم المدرسة\]/gi, effectiveSchoolName);
 
@@ -702,20 +706,12 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           if (s.keyPointsEnJson) pointsEn = JSON.parse(s.keyPointsEnJson);
         } catch {}
 
-        const effectivePointsAr = pointsAr.length > 0 ? pointsAr : canonical.pointsAr;
-        const effectivePointsEn = pointsEn.length > 0 ? pointsEn : canonical.pointsEn;
+        const effectivePointsAr = pointsAr.filter(point => typeof point === 'string' && point.trim());
+        const effectivePointsEn = pointsEn.filter(point => typeof point === 'string' && point.trim());
 
         const chipIcons = [Building2, Laptop, Activity, Users, ShieldCheck, Award, Rocket, Target];
         const chipBgs = ['bg-sky-100', 'bg-cyan-100', 'bg-amber-100'];
         const chipTexts = ['text-sky-700', 'text-cyan-700', 'text-amber-700'];
-
-        const chips = effectivePointsAr.slice(0, 3).map((pt, cIdx) => ({
-          titleEn: effectivePointsEn[cIdx] || `Feature ${cIdx + 1}`,
-          titleAr: pt,
-          icon: chipIcons[cIdx % chipIcons.length],
-          bgColor: chipBgs[cIdx % chipBgs.length],
-          textColor: chipTexts[cIdx % chipTexts.length]
-        }));
 
         // Parse footer links & custom chips metadata from notes
         const footerMeta = parseSlideFooterMetadata(s.notes);
@@ -726,18 +722,15 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
         const facebookUrl = footerMeta.facebookUrl?.trim() || '';
         const instagramUrl = footerMeta.instagramUrl?.trim() || '';
 
-        let effectiveChips = chips;
-        if (footerMeta.chips && footerMeta.chips.length > 0) {
-          effectiveChips = footerMeta.chips.map((c, cIdx) => ({
-            titleEn: c.titleEn || `Feature ${cIdx + 1}`,
-            titleAr: c.titleAr || c.titleEn || `ميزة ${cIdx + 1}`,
+        const effectiveChips = (footerMeta.chips || [])
+          .filter(c => c.titleAr?.trim() || c.titleEn?.trim())
+          .map((c, cIdx) => ({
+            titleEn: c.titleEn?.trim() || '',
+            titleAr: c.titleAr?.trim() || '',
             icon: chipIcons[cIdx % chipIcons.length],
             bgColor: chipBgs[cIdx % chipBgs.length],
             textColor: chipTexts[cIdx % chipTexts.length]
           }));
-        } else if (canonical.chips && canonical.chips.length > 0) {
-          effectiveChips = canonical.chips;
-        }
 
         return {
           id: s.id || `slide-${idx}`,
@@ -747,20 +740,21 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           titleEn,
           subtitleAr,
           subtitleEn,
-          tagAr: String(s.category || canonical.tagAr),
-          tagEn: String(s.category || canonical.tagEn).toUpperCase(),
+          tagAr: getSlideCategoryLabel(s.category, 'ar'),
+          tagEn: getSlideCategoryLabel(s.category, 'en'),
+          category: s.category,
           pointsAr: effectivePointsAr,
           pointsEn: effectivePointsEn,
           images: effectiveImgs,
-          thumbnailUrl: effectiveImgs[0]?.url || canonical.thumbnailUrl,
-          visionTitleAr: filled(footerMeta.card1TitleAr) || (effectivePointsAr[0] ? (effectivePointsAr[0].includes(':') ? effectivePointsAr[0].split(':')[0].trim() : canonical.visionTitleAr) : ''),
-          visionTitleEn: filled(footerMeta.card1TitleEn) || (effectivePointsEn[0] ? (effectivePointsEn[0].includes(':') ? effectivePointsEn[0].split(':')[0].trim() : canonical.visionTitleEn) : ''),
-          visionDescAr: filled(footerMeta.card1DescAr) || effectivePointsAr[0] || subtitleAr,
-          visionDescEn: filled(footerMeta.card1DescEn) || effectivePointsEn[0] || subtitleEn,
-          overviewTitleAr: filled(footerMeta.card2TitleAr) || (effectivePointsAr[1] ? (effectivePointsAr[1].includes(':') ? effectivePointsAr[1].split(':')[0].trim() : canonical.overviewTitleAr) : ''),
-          overviewTitleEn: filled(footerMeta.card2TitleEn) || (effectivePointsEn[1] ? (effectivePointsEn[1].includes(':') ? effectivePointsEn[1].split(':')[0].trim() : canonical.overviewTitleEn) : ''),
-          overviewDescAr: filled(footerMeta.card2DescAr) || effectivePointsAr[1] || subtitleAr,
-          overviewDescEn: filled(footerMeta.card2DescEn) || effectivePointsEn[1] || subtitleEn,
+          thumbnailUrl: effectiveImgs[0]?.url || '',
+          visionTitleAr: filled(footerMeta.card1TitleAr),
+          visionTitleEn: filled(footerMeta.card1TitleEn),
+          visionDescAr: filled(footerMeta.card1DescAr),
+          visionDescEn: filled(footerMeta.card1DescEn),
+          overviewTitleAr: filled(footerMeta.card2TitleAr),
+          overviewTitleEn: filled(footerMeta.card2TitleEn),
+          overviewDescAr: filled(footerMeta.card2DescAr),
+          overviewDescEn: filled(footerMeta.card2DescEn),
           chips: effectiveChips,
           highlights: effectivePointsEn.map((p, pIdx) => ({
             titleEn: p,
@@ -775,13 +769,13 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
         };
       });
     }
-    return CANONICAL_SLIDES;
+    return presentation ? [] : CANONICAL_SLIDES;
   }, [presentation, effectiveSchoolName]);
 
   const currentSlide = slides[currentIndex] || slides[0];
 
   // Dynamic Content Check: Does current slide have 4 / multi images?
-  const isMultiImageSlide = (currentSlide.images?.length || 0) > 1;
+  const isMultiImageSlide = (currentSlide?.images?.length || 0) > 1;
 
   // Filtered slides for search input
   const filteredSlides = useMemo(() => {
@@ -791,6 +785,29 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
       s => s.titleAr.toLowerCase().includes(q) || s.titleEn.toLowerCase().includes(q)
     );
   }, [slides, searchQuery]);
+
+  const hasCategoryTemplate = Boolean(currentSlide?.category && PRESENTATION_SLIDE_CATEGORIES.some(category => category.value === currentSlide.category));
+
+  const renderCategorySlide = () => hasCategoryTemplate && currentSlide ? <CategoryPresentationSlide
+    category={currentSlide.category!}
+    title={isAr ? currentSlide.titleAr : currentSlide.titleEn}
+    description={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
+    points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+    images={currentSlide.images}
+    summaryCards={[
+      { title: isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn, description: isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn },
+      { title: isAr ? currentSlide.overviewTitleAr : currentSlide.overviewTitleEn, description: isAr ? currentSlide.overviewDescAr : currentSlide.overviewDescEn }
+    ]}
+    lang={lang}
+    slideNumber={currentIndex + 1}
+    totalSlides={slides.length}
+    onImageClick={setZoomIndex}
+    websiteUrl={currentSlide.websiteUrl}
+    twitterUrl={currentSlide.twitterUrl}
+    linkedinUrl={currentSlide.linkedinUrl}
+    facebookUrl={currentSlide.facebookUrl}
+    instagramUrl={currentSlide.instagramUrl}
+  /> : null;
 
   const nextSlide = useCallback(() => {
     setCurrentIndex(prev => Math.min(slides.length - 1, prev + 1));
@@ -890,6 +907,10 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
   // 1. FULLSCREEN CYBER VIEW (Dynamically shown when in Fullscreen)
   // Matches Image 3 ("لو في عرض كامل الشاشة")
   // =================================================================
+  if (!currentSlide) {
+    return <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950 p-6 text-center text-white">{isAr ? 'لا توجد شرائح لعرضها.' : 'There are no slides to display.'}</div>;
+  }
+
   const imageLightbox = (
     <SlideImageLightbox
       images={currentSlide.images}
@@ -902,8 +923,15 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
 
   if (isBrowserFullscreen) {
     return (
-      <div ref={containerRef} className="fixed inset-0 z-[100] bg-[#040C1A] text-white">
-        <SlideFullscreenCyberView
+      <div ref={containerRef} className="fixed inset-0 z-[100] overflow-x-hidden overflow-y-auto overscroll-contain bg-[#040C1A] text-white">
+        {hasCategoryTemplate ? <>
+          <div className="min-h-full pb-20">{renderCategorySlide()}</div>
+          <nav className="fixed inset-x-0 bottom-0 z-[130] flex h-14 items-center justify-between border-t border-white/10 bg-slate-950/90 px-5 backdrop-blur" dir="ltr">
+            <button type="button" onClick={prevSlide} disabled={currentIndex === 0} className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold disabled:opacity-30">{isAr ? 'السابق' : 'Previous'}</button>
+            <div className="flex items-center gap-3"><span className="font-mono text-xs text-slate-300">{currentIndex + 1} / {slides.length}</span><button type="button" onClick={toggleLanguage} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold">{isAr ? 'EN' : 'عربي'}</button></div>
+            <button type="button" onClick={nextSlide} disabled={currentIndex === slides.length - 1} className="rounded-lg bg-cyan-700 px-3 py-1.5 text-xs font-bold disabled:opacity-30">{isAr ? 'التالي' : 'Next'}</button>
+          </nav>
+        </> : <SlideFullscreenCyberView
           tag={isAr ? currentSlide.tagAr : currentSlide.tagEn}
           titleAr={currentSlide.titleAr}
           titleEn={currentSlide.titleEn}
@@ -924,7 +952,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           lang={lang}
           onToggleLang={toggleLanguage}
           onImageClick={setZoomIndex}
-        />
+        />}
         {imageLightbox}
       </div>
     );
@@ -936,89 +964,76 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
   // =================================================================
   if (isMobileViewport) {
     return (
-      <div dir={dir} className="fixed inset-0 z-[100] bg-[#eef5f8] flex flex-col justify-between overflow-hidden">
-        {/* Top Mobile Bar with Close and Language */}
-        <div className="h-12 px-4 bg-white/95 border-b border-slate-200/80 flex items-center justify-between text-slate-800 shrink-0 z-30">
+      <div dir={dir} className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-[#eef5f8] text-slate-800">
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4">
+          <span className="text-xs font-mono text-slate-500">{currentIndex + 1} / {slides.length}</span>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-cyan-800">{effectiveSchoolName}</span>
-            <span className="text-[10px] text-slate-400 font-mono">({currentIndex + 1}/{slides.length})</span>
+            <button type="button" onClick={toggleLanguage} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold">{isAr ? 'EN' : 'عربي'}</button>
+            <button type="button" onClick={handleClose} className="grid size-8 place-items-center rounded-lg bg-slate-100 text-slate-600" aria-label={isAr ? 'إغلاق العرض' : 'Close presentation'}><X className="size-4" /></button>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-            >
-              {isAr ? 'EN' : 'عربي'}
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleClose();
-              }}
-              onTouchEnd={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleClose();
-              }}
-              className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-50 active:bg-rose-100 text-slate-600 hover:text-rose-600 active:text-rose-700 flex items-center justify-center transition cursor-pointer shrink-0 shadow-2xs"
-              title={isAr ? 'إغلاق العرض' : 'Close Presentation'}
-            >
-              <X className="w-4 h-4 stroke-[2.5]" />
-            </button>
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
-          <SlideMobileResponsiveView
-            schoolNameEn={effectiveSchoolName.toUpperCase()}
-            schoolNameAr={effectiveSchoolName}
-            tagline={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
-            facilities={currentSlide.images}
-            highlights={currentSlide.highlights}
-            asPhoneMockup={false}
-            websiteUrl={currentSlide.websiteUrl}
-            twitterUrl={currentSlide.twitterUrl}
-            linkedinUrl={currentSlide.linkedinUrl}
-            facebookUrl={currentSlide.facebookUrl}
-            instagramUrl={currentSlide.instagramUrl}
-            onClose={handleClose}
-            onImageClick={setZoomIndex}
-            lang={lang}
-            visionTitle={isAr ? currentSlide.visionTitleAr || currentSlide.visionTitleEn : currentSlide.visionTitleEn || currentSlide.visionTitleAr}
-            visionDesc={isAr ? currentSlide.visionDescAr || currentSlide.visionDescEn : currentSlide.visionDescEn || currentSlide.visionDescAr}
-            overviewTitle={isAr ? currentSlide.overviewTitleAr || currentSlide.overviewTitleEn : currentSlide.overviewTitleEn || currentSlide.overviewTitleAr}
-            overviewDesc={isAr ? currentSlide.overviewDescAr || currentSlide.overviewDescEn : currentSlide.overviewDescEn || currentSlide.overviewDescAr}
-          />
-        </div>
-
-        {/* Bottom Mobile Navigation */}
-        <div className="h-12 bg-white/95 border-t border-slate-200 px-4 flex items-center justify-between shrink-0 shadow-lg" dir="ltr">
-          <button
-            onClick={prevSlide}
-            disabled={currentIndex === 0}
-            className="px-3 py-1 bg-slate-100 rounded-lg text-xs font-bold text-slate-700 disabled:opacity-30"
-          >
-            {isAr ? 'السابق' : 'Previous'}
-          </button>
-          <span className="text-xs font-mono font-bold text-slate-600">
-            {currentIndex + 1} / {slides.length}
-          </span>
-          <button
-            onClick={nextSlide}
-            disabled={currentIndex === slides.length - 1}
-            className="px-3 py-1 bg-[#29b6a4] text-white rounded-lg text-xs font-bold disabled:opacity-30"
-          >
-            {isAr ? 'التالي' : 'Next'}
-          </button>
-        </div>
+        </header>
+        <main className="min-h-0 flex-1 overflow-y-auto p-3">
+          {hasCategoryTemplate ? (
+            <CategoryPresentationSlide
+              category={currentSlide.category!}
+              title={isAr ? currentSlide.titleAr : currentSlide.titleEn}
+              description={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
+              points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+              images={currentSlide.images}
+              summaryCards={[
+                { title: isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn, description: isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn },
+                { title: isAr ? currentSlide.overviewTitleAr : currentSlide.overviewTitleEn, description: isAr ? currentSlide.overviewDescAr : currentSlide.overviewDescEn }
+              ]}
+              lang={lang}
+              slideNumber={currentIndex + 1}
+              totalSlides={slides.length}
+              onImageClick={setZoomIndex}
+              websiteUrl={currentSlide.websiteUrl}
+              twitterUrl={currentSlide.twitterUrl}
+              linkedinUrl={currentSlide.linkedinUrl}
+              facebookUrl={currentSlide.facebookUrl}
+              instagramUrl={currentSlide.instagramUrl}
+            />
+          ) : isMultiImageSlide ? (
+            <SlideFourImagesView
+              titleAr={currentSlide.titleAr} titleEn={currentSlide.titleEn}
+              subtitle={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
+              images={currentSlide.images} points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+              visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}
+              visionDesc={isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn}
+              overviewTitle={isAr ? currentSlide.overviewTitleAr : currentSlide.overviewTitleEn}
+              overviewDesc={isAr ? currentSlide.overviewDescAr : currentSlide.overviewDescEn}
+              chips={currentSlide.chips} websiteUrl={currentSlide.websiteUrl}
+              twitterUrl={currentSlide.twitterUrl} linkedinUrl={currentSlide.linkedinUrl}
+              facebookUrl={currentSlide.facebookUrl} instagramUrl={currentSlide.instagramUrl}
+              lang={lang} onImageClick={setZoomIndex} className="w-full"
+            />
+          ) : (
+            <SlideSingleImageView
+              titleAr={currentSlide.titleAr} titleEn={currentSlide.titleEn}
+              subtitle={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
+              badges={[isAr ? currentSlide.tagAr : currentSlide.tagEn].filter(Boolean)}
+              imageUrl={currentSlide.images[0]?.url} points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+              visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}
+              visionDesc={isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn}
+              overviewTitle={isAr ? currentSlide.overviewTitleAr : currentSlide.overviewTitleEn}
+              overviewDesc={isAr ? currentSlide.overviewDescAr : currentSlide.overviewDescEn}
+              websiteUrl={currentSlide.websiteUrl} twitterUrl={currentSlide.twitterUrl}
+              linkedinUrl={currentSlide.linkedinUrl} facebookUrl={currentSlide.facebookUrl}
+              instagramUrl={currentSlide.instagramUrl} lang={lang} onImageClick={() => setZoomIndex(0)}
+              currentSlideNum={currentIndex + 1} totalSlides={slides.length}
+            />
+          )}
+        </main>
+        <nav className="flex h-12 shrink-0 items-center justify-between border-t border-slate-200 bg-white px-4" dir="ltr">
+          <button onClick={prevSlide} disabled={currentIndex === 0} className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold disabled:opacity-30">{isAr ? 'السابق' : 'Previous'}</button>
+          <span className="text-xs font-mono font-bold text-slate-600">{currentIndex + 1} / {slides.length}</span>
+          <button onClick={nextSlide} disabled={currentIndex === slides.length - 1} className="rounded-lg bg-cyan-700 px-3 py-1 text-xs font-bold text-white disabled:opacity-30">{isAr ? 'التالي' : 'Next'}</button>
+        </nav>
         {imageLightbox}
       </div>
     );
   }
-
   // =================================================================
   // 3 & 4. DESKTOP PRESENTATION DECK (Dynamically switches 1 vs 4 images)
   // Background: Soft Ice Blue (#eef5f8)
@@ -1194,7 +1209,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
                     }`}
                   >
                     {/* Miniature preview */}
-                    <div className="w-full aspect-[16/9] rounded-xl overflow-hidden bg-slate-100 mb-2 border border-slate-100 relative">
+                    {slide.thumbnailUrl && <div className="w-full aspect-[16/9] rounded-xl overflow-hidden bg-slate-100 mb-2 border border-slate-100 relative">
                       <LazyImage
                         priority={isActive}
                         src={slide.thumbnailUrl}
@@ -1203,16 +1218,17 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
                       />
                       {slideHasMulti && (
                         <div className="absolute top-1.5 end-1.5 bg-black/60 backdrop-blur-xs text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">
-                          {isAr ? '٤ صور' : '4 Images'}
+                          {isAr ? `${slide.images.length} صور` : `${slide.images.length} Images`}
                         </div>
                       )}
-                    </div>
+                    </div>}
                     {/* Slide label */}
                     <div className="flex items-center gap-1.5 text-start">
                       <span className="text-[11px] font-bold text-slate-700 truncate">
                         {slideNum}. {slideTitle.split('\n')[0]}
                       </span>
                     </div>
+                    {slide.category && <span className="mt-1 block text-[10px] font-semibold text-cyan-800">{getSlideCategoryLabel(slide.category, isAr ? 'ar' : 'en')}</span>}
                   </div>
                 );
               })}
@@ -1224,7 +1240,7 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
         {/* CENTER MAIN STAGE CANVAS: Dynamically renders Design 1 vs 2   */}
         {/* ------------------------------------------------------------- */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 flex items-start justify-center min-w-0">
-          {isMultiImageSlide ? (
+          {hasCategoryTemplate ? renderCategorySlide() : isMultiImageSlide ? (
             /* DESIGN 2: 4 Images 2x2 Grid Slide (e.g. Slide 05 - One Connected School) */
             <SlideFourImagesView
               titleAr={currentSlide.titleAr}
@@ -1234,10 +1250,10 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
               subtitleEn={currentSlide.subtitleEn}
               images={currentSlide.images}
               points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
-              visionTitle={isAr ? currentSlide.visionTitleAr || currentSlide.visionTitleEn : currentSlide.visionTitleEn || currentSlide.visionTitleAr}
-              visionDesc={isAr ? currentSlide.visionDescAr || currentSlide.visionDescEn : currentSlide.visionDescEn || currentSlide.visionDescAr}
-              overviewTitle={isAr ? currentSlide.overviewTitleAr || currentSlide.overviewTitleEn : currentSlide.overviewTitleEn || currentSlide.overviewTitleAr}
-              overviewDesc={isAr ? currentSlide.overviewDescAr || currentSlide.overviewDescEn : currentSlide.overviewDescEn || currentSlide.overviewDescAr}
+              visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}
+              visionDesc={isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn}
+              overviewTitle={isAr ? currentSlide.overviewTitleAr : currentSlide.overviewTitleEn}
+              overviewDesc={isAr ? currentSlide.overviewDescAr : currentSlide.overviewDescEn}
               chips={currentSlide.chips}
               websiteUrl={currentSlide.websiteUrl}
               twitterUrl={currentSlide.twitterUrl}
@@ -1256,13 +1272,14 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
               subtitle={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
               subtitleAr={currentSlide.subtitleAr}
               subtitleEn={currentSlide.subtitleEn}
-              badges={[isAr ? currentSlide.tagAr : currentSlide.tagEn, isAr ? 'نظرة عامة' : 'OVERVIEW']}
+              badges={[isAr ? currentSlide.tagAr : currentSlide.tagEn].filter(Boolean)}
               imageUrl={currentSlide.images[0]?.url}
+              imageAlt={currentSlide.images[0]?.title || currentSlide.images[0]?.caption || currentSlide.titleEn}
               points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
-              visionTitle={isAr ? currentSlide.visionTitleAr || currentSlide.visionTitleEn : currentSlide.visionTitleEn || currentSlide.visionTitleAr}
-              visionDesc={isAr ? currentSlide.visionDescAr || currentSlide.visionDescEn : currentSlide.visionDescEn || currentSlide.visionDescAr}
-              overviewTitle={isAr ? currentSlide.overviewTitleAr || currentSlide.overviewTitleEn : currentSlide.overviewTitleEn || currentSlide.overviewTitleAr}
-              overviewDesc={isAr ? currentSlide.overviewDescAr || currentSlide.overviewDescEn : currentSlide.overviewDescEn || currentSlide.overviewDescAr}
+              visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}
+              visionDesc={isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn}
+              overviewTitle={isAr ? currentSlide.overviewTitleAr : currentSlide.overviewTitleEn}
+              overviewDesc={isAr ? currentSlide.overviewDescAr : currentSlide.overviewDescEn}
               websiteUrl={currentSlide.websiteUrl}
               twitterUrl={currentSlide.twitterUrl}
               linkedinUrl={currentSlide.linkedinUrl}

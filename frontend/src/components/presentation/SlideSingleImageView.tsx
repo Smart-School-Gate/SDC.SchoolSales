@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { SlideSocialFooter } from './SlideSocialFooter';
 import { LazyImage } from '../ui/LazyImage';
+import { LinkifiedText } from './LinkifiedText';
 
 interface SlideSingleImageViewProps {
   titleEn?: string;
@@ -39,16 +40,14 @@ interface SlideSingleImageViewProps {
   className?: string;
 }
 
-const FALLBACK_HERO = 'https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?q=80&w=1600&auto=format&fit=crop';
-
 export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
-  titleEn = 'Welcome to Modern Platform',
-  titleAr = 'مرحباً بكم في المنصة الحديثة',
+  titleEn = '',
+  titleAr = '',
   subtitle,
   subtitleAr,
   subtitleEn,
-  badges = ['VISION', 'OVERVIEW'],
-  imageUrl = FALLBACK_HERO,
+  badges = [],
+  imageUrl,
   imageAlt = 'Slide Hero Photo',
   points = [],
   visionTitle,
@@ -78,6 +77,10 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
   const effectiveOverviewDesc = overviewDesc?.trim() || '';
 
   const hasBottomCards = Boolean(effectiveVisionTitle || effectiveVisionDesc || effectiveOverviewTitle || effectiveOverviewDesc);
+  const visiblePoints = points.filter(point => point?.trim());
+  const isDense = `${effectiveTitle} ${effectiveSubtitle} ${visiblePoints.join(' ')}`.length > 420 || visiblePoints.length > 5;
+  const visibleBadges = badges.filter(badge => badge?.trim());
+  const isLogoImage = /logo|smartdevco|\bedge\b/i.test(imageAlt);
 
   return (
     <div
@@ -88,14 +91,14 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
       {/* ---------------------------------------------------- */}
       {/* MAIN BODY: 2 Columns (Content on one side, Image on the other) */}
       {/* ---------------------------------------------------- */}
-      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 flex-1 min-h-0 items-stretch my-2">
+      <div className={`flex flex-col lg:flex-row gap-6 lg:gap-8 flex-1 min-h-0 items-stretch my-2 ${isDense ? 'lg:gap-10' : ''}`}>
         
         {/* COLUMN 1: Badges + Title + Content + 2 Summary Cards */}
         <div className="w-full lg:w-[52%] flex flex-col justify-between min-w-0 text-start space-y-4">
           <div className="space-y-3">
             {/* Badges Pill Tags */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {badges.map((badge, idx) => (
+            {visibleBadges.length > 0 && <div className="flex items-center gap-1.5 flex-wrap">
+              {visibleBadges.map((badge, idx) => (
                 <span
                   key={idx}
                   className="text-[10px] sm:text-[11px] font-bold font-mono tracking-wider uppercase px-3 py-1 rounded-full bg-[#E0F4F7] text-[#0891B2] border border-[#BCE7EF]"
@@ -103,30 +106,31 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
                   {badge}
                 </span>
               ))}
-            </div>
+            </div>}
 
             {/* Title strictly in selected language */}
-            <h1 className={`font-black text-slate-900 tracking-tight leading-snug whitespace-pre-wrap ${
+            {effectiveTitle.trim() && <h1 className={`font-black text-slate-900 tracking-tight leading-snug whitespace-pre-wrap ${
               isAr ? 'text-2xl sm:text-3xl lg:text-[32px]' : 'font-serif text-2xl sm:text-3xl lg:text-[36px]'
             }`}>
-              {effectiveTitle}
-            </h1>
+              <LinkifiedText text={effectiveTitle} />
+            </h1>}
 
             {/* Subtitle / Content with exact preserved line breaks and spacing */}
             {effectiveSubtitle && (
-              <div className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed whitespace-pre-wrap max-h-[180px] lg:max-h-[220px] overflow-y-auto pe-2">
-                {effectiveSubtitle}
+              <div className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed whitespace-pre-wrap pe-2">
+                <LinkifiedText text={effectiveSubtitle} />
               </div>
             )}
 
-            {points.length > 0 && (
+            {visiblePoints.length > 0 && (
               <ul className="space-y-1.5 pt-1">
-                {points.map((point, index) => (
-                  <li key={index} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
-                    <span className="leading-snug whitespace-pre-wrap">{point}</span>
-                  </li>
-                ))}
+                {visiblePoints.map((point, index) => {
+                  const isSectionHeading = !/^\s*[-–—•·]\s*/.test(point);
+                  const clean = point.replace(/^\s*[-–—•·]\s*/, '').trim();
+                  return isSectionHeading
+                    ? <li key={index} className="border-s-2 border-cyan-600 ps-3 pt-2 text-sm font-black leading-6 text-slate-900"><LinkifiedText text={clean} /></li>
+                    : <li key={index} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700"><span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" /><span className="leading-snug"><LinkifiedText text={clean} /></span></li>;
+                })}
               </ul>
             )}
           </div>
@@ -143,12 +147,12 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
                   <div className="space-y-0.5 min-w-0 flex-1">
                     {effectiveVisionTitle && (
                       <h3 className="text-xs sm:text-sm font-black text-slate-900 tracking-tight whitespace-pre-wrap">
-                        {effectiveVisionTitle}
+                        <LinkifiedText text={effectiveVisionTitle} />
                       </h3>
                     )}
                     {effectiveVisionDesc && (
                       <p className="text-[11px] sm:text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-wrap line-clamp-3">
-                        {effectiveVisionDesc}
+                        <LinkifiedText text={effectiveVisionDesc} />
                       </p>
                     )}
                   </div>
@@ -164,12 +168,12 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
                   <div className="space-y-0.5 min-w-0 flex-1">
                     {effectiveOverviewTitle && (
                       <h3 className="text-xs sm:text-sm font-black text-slate-900 tracking-tight whitespace-pre-wrap">
-                        {effectiveOverviewTitle}
+                        <LinkifiedText text={effectiveOverviewTitle} />
                       </h3>
                     )}
                     {effectiveOverviewDesc && (
                       <p className="text-[11px] sm:text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-wrap line-clamp-3">
-                        {effectiveOverviewDesc}
+                        <LinkifiedText text={effectiveOverviewDesc} />
                       </p>
                     )}
                   </div>
@@ -180,20 +184,22 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
         </div>
 
         {/* COLUMN 2: Middle Hero Image (جنب المحتوى) */}
-        <div className="w-full lg:w-[48%] flex flex-col justify-center min-h-[240px] sm:min-h-[280px] lg:min-h-[380px]">
+        {imageUrl?.trim() && <div className="w-full lg:w-[48%] flex flex-col justify-center min-h-[240px] sm:min-h-[280px] lg:min-h-[420px] lg:pt-10">
           <div
+            data-slide-image
             onClick={onImageClick}
-            className={`relative w-full h-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-slate-200/80 group bg-slate-100 flex items-center justify-center min-h-[240px] max-h-[460px] ${onImageClick ? 'cursor-zoom-in' : ''}`}
+            className={`relative w-full h-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-slate-200/80 group bg-slate-100 flex items-center justify-center min-h-[240px] ${isDense ? 'lg:min-h-[560px]' : 'lg:min-h-[380px]'} ${onImageClick ? 'cursor-zoom-in' : ''}`}
             title={onImageClick ? 'انقر لتكبير الصورة' : undefined}
           >
             <LazyImage
               priority
-              src={imageUrl || FALLBACK_HERO}
+              src={imageUrl}
               alt={imageAlt}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+              className={`w-full h-full ${isLogoImage ? 'object-contain p-6 sm:p-10' : 'object-cover transition-transform duration-700 group-hover:scale-[1.02]'}`}
               onError={(e) => {
                 const target = e.target as HTMLImageElement;
-                if (target.src !== FALLBACK_HERO) target.src = FALLBACK_HERO;
+                const container = target.closest('[data-slide-image]') as HTMLElement | null;
+                if (container) container.style.display = 'none';
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/20 via-transparent to-transparent pointer-events-none" />
@@ -204,7 +210,7 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
               </div>
             )}
           </div>
-        </div>
+        </div>}
 
       </div>
 

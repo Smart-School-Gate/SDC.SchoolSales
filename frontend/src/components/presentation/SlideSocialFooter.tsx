@@ -1,4 +1,5 @@
 import React from 'react';
+import { safeHttpUrl } from './LinkifiedText';
 
 export interface SlideSocialFooterProps {
   websiteUrl?: string;
@@ -84,13 +85,12 @@ export const SlideSocialFooter: React.FC<SlideSocialFooterProps> = ({
   className = '',
   dir = 'ltr'
 }) => {
-  const hasAnyLink = Boolean(
-    websiteUrl?.trim() ||
-    twitterUrl?.trim() ||
-    linkedinUrl?.trim() ||
-    facebookUrl?.trim() ||
-    instagramUrl?.trim()
-  );
+  const safeWebsite = safeHttpUrl(websiteUrl);
+  const safeTwitter = safeHttpUrl(twitterUrl);
+  const safeLinkedin = safeHttpUrl(linkedinUrl);
+  const safeFacebook = safeHttpUrl(facebookUrl);
+  const safeInstagram = safeHttpUrl(instagramUrl);
+  const hasAnyLink = Boolean(safeWebsite || safeTwitter || safeLinkedin || safeFacebook || safeInstagram);
 
   // If no links provided, do not render anything
   if (!hasAnyLink) return null;
@@ -102,14 +102,14 @@ export const SlideSocialFooter: React.FC<SlideSocialFooterProps> = ({
     >
       {/* Website Link (Left) */}
       <div>
-        {websiteUrl?.trim() ? (
+        {safeWebsite ? (
           <a
-            href={websiteUrl.trim().startsWith('http') ? websiteUrl.trim() : `https://${websiteUrl.trim()}`}
+            href={safeWebsite}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-cyan-700 font-medium tracking-wide transition hover:underline"
           >
-            {websiteUrl.trim().replace(/^https?:\/\//i, '')}
+            {websiteUrl?.trim().replace(/^https?:\/\//i, '')}
           </a>
         ) : (
           <div />
@@ -118,9 +118,9 @@ export const SlideSocialFooter: React.FC<SlideSocialFooterProps> = ({
 
       {/* Social Media Icons (Right) - Strictly only rendered when link is not empty! */}
       <div className="flex items-center gap-3 text-slate-600">
-        {twitterUrl?.trim() && (
+        {safeTwitter && (
           <a
-            href={twitterUrl.trim()}
+            href={safeTwitter}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-cyan-600 transition p-1 hover:scale-110"
@@ -129,9 +129,9 @@ export const SlideSocialFooter: React.FC<SlideSocialFooterProps> = ({
             <TwitterIcon className="w-4 h-4 fill-current" />
           </a>
         )}
-        {linkedinUrl?.trim() && (
+        {safeLinkedin && (
           <a
-            href={linkedinUrl.trim()}
+            href={safeLinkedin}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-blue-700 transition p-1 hover:scale-110"
@@ -140,9 +140,9 @@ export const SlideSocialFooter: React.FC<SlideSocialFooterProps> = ({
             <LinkedinIcon className="w-4 h-4 fill-current" />
           </a>
         )}
-        {facebookUrl?.trim() && (
+        {safeFacebook && (
           <a
-            href={facebookUrl.trim()}
+            href={safeFacebook}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-blue-600 transition p-1 hover:scale-110"
@@ -151,9 +151,9 @@ export const SlideSocialFooter: React.FC<SlideSocialFooterProps> = ({
             <FacebookIcon className="w-4 h-4 fill-current" />
           </a>
         )}
-        {instagramUrl?.trim() && (
+        {safeInstagram && (
           <a
-            href={instagramUrl.trim()}
+            href={safeInstagram}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-pink-600 transition p-1 hover:scale-110"

@@ -40,7 +40,13 @@ export type AnswerType = 'Text' | 'Number' | 'YesNo' | 'SingleChoice' | 'Multipl
 
 export type PeriodType = 'Monthly' | 'Quarterly';
 
-export type SlideCategory = 'CompanyOverview' | 'SmartSchool' | 'Academy' | 'ValueProposition' | 'Closing';
+export type SlideCategory =
+  | 'CoverIntroduction' | 'ExecutiveOverview' | 'CompanyProfile' | 'TechnologyCapabilities'
+  | 'StrategicPartnershipVision' | 'PotentialSolutionAreas' | 'EducationRootacaSms'
+  | 'EducationRootacaAcademy' | 'HealthcareManagement' | 'SmartAgriculture'
+  | 'EnterpriseDigitalTransformation' | 'PartnershipBusinessModel'
+  | 'TargetMarketsCustomers' | 'WhySmartDevCo' | 'ProposedNextSteps' | 'ClosingContactInformation'
+  | 'CompanyOverview' | 'SmartSchool' | 'Academy' | 'ValueProposition' | 'Closing';
 
 export interface ApiResponse<T> {
   success: boolean;

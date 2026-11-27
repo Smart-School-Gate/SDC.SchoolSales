@@ -53,6 +53,7 @@ import {
   InstagramIcon
 } from '../components/presentation/SlideSocialFooter';
 import { api } from '../services/api';
+import { PRESENTATION_SLIDE_CATEGORIES, getSlideCategoryLabel } from '../components/presentation/slideCategories';
 import {
   PresentationDto,
   PresentationSlideDto,
@@ -337,11 +338,7 @@ export const PresentationsPage: React.FC = () => {
     linkedinUrl: '',
     facebookUrl: '',
     instagramUrl: '',
-    customChips: [
-      { titleEn: '', titleAr: '' },
-      { titleEn: '', titleAr: '' },
-      { titleEn: '', titleAr: '' }
-    ],
+    customChips: [] as Array<{ titleEn: string; titleAr: string }>,
     card1TitleAr: '',
     card1TitleEn: '',
     card1DescAr: '',
@@ -544,16 +541,12 @@ export const PresentationsPage: React.FC = () => {
       category: 'CompanyOverview',
       isEnabled: true,
       notes: '',
-      websiteUrl: 'sms.rootaca.com',
-      twitterUrl: 'https://twitter.com',
-      linkedinUrl: 'https://linkedin.com',
-      facebookUrl: 'https://facebook.com',
-      instagramUrl: 'https://instagram.com',
-      customChips: [
-        { titleEn: 'Inspiring Spaces', titleAr: 'مساحات ملهمة' },
-        { titleEn: 'Smart Learning', titleAr: 'تعلم ذكي' },
-        { titleEn: 'Active Lifestyle', titleAr: 'نمط حياة نشط' }
-      ],
+      websiteUrl: '',
+      twitterUrl: '',
+      linkedinUrl: '',
+      facebookUrl: '',
+      instagramUrl: '',
+      customChips: [],
       card1TitleAr: '',
       card1TitleEn: '',
       card1DescAr: '',
@@ -602,13 +595,7 @@ export const PresentationsPage: React.FC = () => {
       linkedinUrl: footerMeta.linkedinUrl || '',
       facebookUrl: footerMeta.facebookUrl || '',
       instagramUrl: footerMeta.instagramUrl || '',
-      customChips: (footerMeta.chips && footerMeta.chips.length > 0)
-        ? footerMeta.chips.map(c => ({ titleEn: c.titleEn || '', titleAr: c.titleAr || '' }))
-        : [
-            { titleEn: 'Inspiring Spaces', titleAr: 'مساحات ملهمة' },
-            { titleEn: 'Smart Learning', titleAr: 'تعلم ذكي' },
-            { titleEn: 'Active Lifestyle', titleAr: 'نمط حياة نشط' }
-          ],
+      customChips: (footerMeta.chips || []).map(c => ({ titleEn: c.titleEn || '', titleAr: c.titleAr || '' })),
       card1TitleAr: footerMeta.card1TitleAr || '',
       card1TitleEn: footerMeta.card1TitleEn || '',
       card1DescAr: footerMeta.card1DescAr || '',
@@ -652,7 +639,7 @@ export const PresentationsPage: React.FC = () => {
     let preservedSlideId = editingSlide?.id;
 
     if (editingSlide) {
-      await api.updateSlide(editingSlide.id, {
+      const updateRes = await api.updateSlide(editingSlide.id, {
         slideTitleAr: slideForm.slideTitleAr,
         slideTitleEn: slideForm.slideTitleEn,
         contentAr: slideForm.contentAr,
@@ -666,6 +653,11 @@ export const PresentationsPage: React.FC = () => {
         notes: serializedNotes,
         presenterNotesAr: serializedNotes
       });
+      if (!updateRes?.success) {
+        setSubmitting(false);
+        alert(updateRes?.message || (language === 'ar' ? 'تعذر حفظ الشريحة والتصنيف.' : 'The slide and category could not be saved.'));
+        return;
+      }
     } else {
       const addRes = await api.addSlide(selectedPres.id, {
         slideTitleAr: slideForm.slideTitleAr,
@@ -682,6 +674,10 @@ export const PresentationsPage: React.FC = () => {
       });
       if (addRes?.success && addRes.data?.id) {
         preservedSlideId = addRes.data.id;
+      } else {
+        setSubmitting(false);
+        alert(addRes?.message || (language === 'ar' ? 'تعذر إضافة الشريحة.' : 'The slide could not be added.'));
+        return;
       }
     }
 
@@ -1278,7 +1274,7 @@ export const PresentationsPage: React.FC = () => {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-1 pb-1 border-b border-slate-100">
                             <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-md bg-cyan-50 text-[#00838F] border border-cyan-200/80 truncate">
-                              {slide.category || 'CompanyOverview'}
+                              {getSlideCategoryLabel(slide.category, isCardAr ? 'ar' : 'en')}
                             </span>
                             <button
                               type="button"
@@ -1345,7 +1341,7 @@ export const PresentationsPage: React.FC = () => {
                         <div className="flex items-center justify-between gap-1 pb-1 border-b border-slate-100">
                           <div className="flex items-center gap-1.5">
                             <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-md bg-cyan-50 text-[#00838F] border border-cyan-200/80">
-                              {slide.category || 'CompanyOverview'}
+                              {getSlideCategoryLabel(slide.category, isCardAr ? 'ar' : 'en')}
                             </span>
                             <span className="text-[10px] text-slate-400 font-bold font-mono">
                               {parsedImages.length} صور
@@ -1489,11 +1485,9 @@ export const PresentationsPage: React.FC = () => {
                   onChange={e => setSlideForm({ ...slideForm, category: e.target.value as SlideCategory })}
                   className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:border-cyan-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="CompanyOverview">نظرة عامة على الشركة (Company Overview)</option>
-                  <option value="SmartSchool">مدرسة ROOTACA الذكية (Smart School)</option>
-                  <option value="Academy">أكاديمية ROOTACA (Academy)</option>
-                  <option value="ValueProposition">القيمة المضافة والمميزات (Value Proposition)</option>
-                  <option value="Closing">الخطوة القادمة والإغلاق (Closing)</option>
+                  {PRESENTATION_SLIDE_CATEGORIES.map((category, index) => (
+                    <option key={category.value} value={category.value}>{String(index + 1).padStart(2, '0')} — {language === 'ar' ? category.ar : category.en}</option>
+                  ))}
                 </select>
               </div>
 
