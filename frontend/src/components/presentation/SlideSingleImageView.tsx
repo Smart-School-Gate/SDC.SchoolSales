@@ -10,6 +10,7 @@ import {
 import { SlideSocialFooter } from './SlideSocialFooter';
 import { LazyImage } from '../ui/LazyImage';
 import { LinkifiedText } from './LinkifiedText';
+import { SlidePointContent, SlideRichContent } from './SlideRichContent';
 
 interface SlideSingleImageViewProps {
   titleEn?: string;
@@ -116,23 +117,9 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
             </h1>}
 
             {/* Subtitle / Content with exact preserved line breaks and spacing */}
-            {effectiveSubtitle && (
-              <div className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed whitespace-pre-wrap pe-2">
-                <LinkifiedText text={effectiveSubtitle} />
-              </div>
-            )}
+            {effectiveSubtitle && <SlideRichContent text={effectiveSubtitle} dir={isAr ? 'rtl' : 'ltr'} className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed pe-2" />}
 
-            {visiblePoints.length > 0 && (
-              <ul className="space-y-1.5 pt-1">
-                {visiblePoints.map((point, index) => {
-                  const isSectionHeading = !/^\s*[-–—•·]\s*/.test(point);
-                  const clean = point.replace(/^\s*[-–—•·]\s*/, '').trim();
-                  return isSectionHeading
-                    ? <li key={index} className="border-s-2 border-cyan-600 ps-3 pt-2 text-sm font-black leading-6 text-slate-900"><LinkifiedText text={clean} /></li>
-                    : <li key={index} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700"><span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" /><span className="leading-snug"><LinkifiedText text={clean} /></span></li>;
-                })}
-              </ul>
-            )}
+            {visiblePoints.length > 0 && <SlidePointContent points={visiblePoints} dir={isAr ? 'rtl' : 'ltr'} className="pt-1" />}
           </div>
 
           {/* Bottom 2 Feature Summary Cards */}

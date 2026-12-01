@@ -9,6 +9,7 @@ import {
 import { SlideImageItem } from './SlideMultiImagesView';
 import { LazyImage } from '../ui/LazyImage';
 import { LinkifiedText } from './LinkifiedText';
+import { SlidePointContent, SlideRichContent } from './SlideRichContent';
 
 interface SlideFullscreenCyberViewProps {
   tag?: string;
@@ -134,20 +135,10 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
             
             <div className="space-y-3">
               {/* Main Content / Objective */}
-              {visibleDesc && <div className="text-sm sm:text-base text-slate-200 leading-relaxed font-medium"><LinkifiedText text={visibleDesc} /></div>}
+              {visibleDesc && <SlideRichContent text={visibleDesc} dir={dir} className="text-sm sm:text-base text-slate-200 leading-relaxed font-medium" />}
 
               {/* Bullet Key Points list */}
-              {effectivePoints && effectivePoints.length > 0 && (
-                <ul className="space-y-2 pt-2.5 border-t border-cyan-500/20">
-                  {effectivePoints.map((point, pIdx) => {
-                    const isHeading = !/^\s*[-–—•·]\s*/.test(point);
-                    const clean = point.replace(/^\s*[-–—•·]\s*/, '').trim();
-                    return isHeading
-                      ? <li key={pIdx} className="border-s-2 border-cyan-300 ps-3 pt-2 text-sm font-black text-white"><LinkifiedText text={clean} /></li>
-                      : <li key={pIdx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-300"><span className="w-1.5 h-1.5 rounded-full bg-cyan-400 mt-2 shrink-0 shadow-[0_0_8px_rgba(6,182,212,0.9)]" /><span className="leading-snug"><LinkifiedText text={clean} /></span></li>;
-                  })}
-                </ul>
-              )}
+              {effectivePoints.length > 0 && <div className="border-t border-cyan-500/20 pt-2.5"><SlidePointContent points={effectivePoints} dark dir={dir} /></div>}
 
               {summaryCards.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">

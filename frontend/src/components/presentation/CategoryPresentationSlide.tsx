@@ -4,6 +4,7 @@ import { SlideImageItem } from './SlideMultiImagesView';
 import { SlideSocialFooter } from './SlideSocialFooter';
 import { LinkifiedText } from './LinkifiedText';
 import { getSlideCategoryLabel } from './slideCategories';
+import { parseSlideContentBlocks, SlideRichContent } from './SlideRichContent';
 
 interface CategoryPresentationSlideProps {
   category: SlideCategory;
@@ -53,6 +54,7 @@ export const CategoryPresentationSlide: React.FC<CategoryPresentationSlideProps>
   const theme = styleByCategory[category] || styleByCategory.ExecutiveOverview!;
   const label = getSlideCategoryLabel(category, lang);
   const visiblePoints = points.filter(point => point?.trim());
+  const pointBlocks = parseSlideContentBlocks(visiblePoints);
   const visibleImages = images.filter(image => image.url?.trim()).slice(0, 4);
   const cards = summaryCards.filter(card => card.title.trim() || card.description.trim());
   const dense = `${title} ${description} ${visiblePoints.join(' ')}`.length > 460 || visiblePoints.length > 6;
@@ -69,20 +71,31 @@ export const CategoryPresentationSlide: React.FC<CategoryPresentationSlideProps>
           <span className="opacity-55">{String(slideNumber).padStart(2, '0')} / {String(totalSlides).padStart(2, '0')}</span>
         </div>
         {title.trim() && <h1 className={`${headingStyle ? 'text-4xl sm:text-5xl xl:text-6xl' : 'text-3xl sm:text-4xl xl:text-5xl'} font-black leading-[1.15] tracking-tight`}><LinkifiedText text={title} /></h1>}
-        {description.trim() && <p className={`mt-5 max-w-3xl text-sm leading-7 sm:text-base sm:leading-8 ${dark ? 'text-slate-200' : 'text-slate-600'}`}><LinkifiedText text={description} /></p>}
+        {description.trim() && <SlideRichContent text={description} className={`mt-5 max-w-3xl text-sm leading-7 sm:text-base sm:leading-8 ${dark ? 'text-slate-200' : 'text-slate-600'}`} dir={isAr ? 'rtl' : 'ltr'} />}
 
         {visiblePoints.length > 0 && <div className={`mt-7 ${category === 'PotentialSolutionAreas' || category === 'TargetMarketsCustomers' || category === 'EducationRootacaSms' || category === 'EducationRootacaAcademy' ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2'}`}>
-          {visiblePoints.map((point, index) => {
+          {pointBlocks.map((block, blockIndex) => block.type === 'table'
+            ? <div key={`point-table-${blockIndex}`} className="col-span-full min-w-0 rounded-xl bg-white p-2 shadow-sm sm:p-3">
+                <SlideRichContent
+                  dir={isAr ? 'rtl' : 'ltr'}
+                  text={[
+                    `| ${block.headers.join(' | ')} |`,
+                    `| ${block.headers.map(() => '---').join(' | ')} |`,
+                    ...block.rows.map(row => `| ${row.join(' | ')} |`)
+                  ].join('\n')}
+                />
+              </div>
+            : block.lines.filter(point => point.trim()).map((point, index) => {
             const isHeading = !/^\s*[-–—•·]\s*/.test(point);
             const text = cleanPoint(point);
             const numbered = ['CoverIntroduction', 'ExecutiveOverview', 'StrategicPartnershipVision', 'PartnershipBusinessModel', 'ProposedNextSteps'].includes(category);
             return isHeading
-              ? <h2 key={`${index}-${point}`} className={`border-s-2 ps-3 pt-2 text-sm font-black leading-6 ${dark ? 'border-cyan-300 text-white' : 'border-cyan-700 text-slate-900'}`}><LinkifiedText text={text} /></h2>
-              : <div key={`${index}-${point}`} className={`flex min-w-0 items-start gap-3 ${['PotentialSolutionAreas', 'TargetMarketsCustomers', 'EducationRootacaSms', 'EducationRootacaAcademy'].includes(category) ? `rounded-xl border p-3 ${dark ? 'border-white/15 bg-white/[0.06]' : 'border-slate-200 bg-white/80'}` : 'py-1.5'}`}>
+              ? <h2 key={`${blockIndex}-${index}-${point}`} className={`border-s-2 ps-3 pt-2 text-sm font-black leading-6 ${dark ? 'border-cyan-300 text-white' : 'border-cyan-700 text-slate-900'}`}><LinkifiedText text={text} /></h2>
+              : <div key={`${blockIndex}-${index}-${point}`} className={`flex min-w-0 items-start gap-3 ${['PotentialSolutionAreas', 'TargetMarketsCustomers', 'EducationRootacaSms', 'EducationRootacaAcademy'].includes(category) ? `rounded-xl border p-3 ${dark ? 'border-white/15 bg-white/[0.06]' : 'border-slate-200 bg-white/80'}` : 'py-1.5'}`}>
                   {numbered ? <span className={`grid size-7 shrink-0 place-items-center rounded-full border text-[10px] font-black ${dark ? 'border-cyan-300/50 text-cyan-200' : 'border-cyan-700/30 text-cyan-800'}`}>{String(index + 1).padStart(2, '0')}</span> : <span className={`mt-2 size-2 shrink-0 rounded-full ${dark ? 'bg-cyan-300' : 'bg-cyan-700'}`} />}
                   <span className={`text-sm leading-6 ${dark ? 'text-slate-200' : 'text-slate-700'}`}><LinkifiedText text={text} /></span>
                 </div>;
-          })}
+          }))}
         </div>}
 
         {cards.length > 0 && <div className={`mt-7 grid gap-3 ${cards.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
