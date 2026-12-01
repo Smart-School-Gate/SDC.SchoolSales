@@ -338,7 +338,11 @@ export const PresentationsPage: React.FC = () => {
     linkedinUrl: '',
     facebookUrl: '',
     instagramUrl: '',
-    customChips: [] as Array<{ titleEn: string; titleAr: string }>,
+    customChips: [
+      { titleEn: '', titleAr: '' },
+      { titleEn: '', titleAr: '' },
+      { titleEn: '', titleAr: '' }
+    ],
     card1TitleAr: '',
     card1TitleEn: '',
     card1DescAr: '',
@@ -546,7 +550,11 @@ export const PresentationsPage: React.FC = () => {
       linkedinUrl: '',
       facebookUrl: '',
       instagramUrl: '',
-      customChips: [],
+      customChips: [
+        { titleEn: '', titleAr: '' },
+        { titleEn: '', titleAr: '' },
+        { titleEn: '', titleAr: '' }
+      ],
       card1TitleAr: '',
       card1TitleEn: '',
       card1DescAr: '',
@@ -595,7 +603,11 @@ export const PresentationsPage: React.FC = () => {
       linkedinUrl: footerMeta.linkedinUrl || '',
       facebookUrl: footerMeta.facebookUrl || '',
       instagramUrl: footerMeta.instagramUrl || '',
-      customChips: (footerMeta.chips || []).map(c => ({ titleEn: c.titleEn || '', titleAr: c.titleAr || '' })),
+      customChips: (footerMeta.chips?.length ? footerMeta.chips : [
+        { titleEn: '', titleAr: '' },
+        { titleEn: '', titleAr: '' },
+        { titleEn: '', titleAr: '' }
+      ]).map(c => ({ titleEn: c.titleEn || '', titleAr: c.titleAr || '' })),
       card1TitleAr: footerMeta.card1TitleAr || '',
       card1TitleEn: footerMeta.card1TitleEn || '',
       card1DescAr: footerMeta.card1DescAr || '',
@@ -612,6 +624,8 @@ export const PresentationsPage: React.FC = () => {
     e.preventDefault();
     if (!selectedPres) return;
     setSubmitting(true);
+
+    try {
 
     const pointsArList = slideForm.pointsAr.split('\n').map(s => s.trim()).filter(Boolean);
     const pointsEnList = slideForm.pointsEn.split('\n').map(s => s.trim()).filter(Boolean);
@@ -654,8 +668,8 @@ export const PresentationsPage: React.FC = () => {
         presenterNotesAr: serializedNotes
       });
       if (!updateRes?.success) {
-        setSubmitting(false);
-        alert(updateRes?.message || (language === 'ar' ? 'تعذر حفظ الشريحة والتصنيف.' : 'The slide and category could not be saved.'));
+        const details = [updateRes?.message, ...(updateRes?.errors || [])].filter(Boolean).join('\n');
+        alert(details || (language === 'ar' ? 'تعذر حفظ الشريحة والتصنيف.' : 'The slide and category could not be saved.'));
         return;
       }
     } else {
@@ -675,8 +689,8 @@ export const PresentationsPage: React.FC = () => {
       if (addRes?.success && addRes.data?.id) {
         preservedSlideId = addRes.data.id;
       } else {
-        setSubmitting(false);
-        alert(addRes?.message || (language === 'ar' ? 'تعذر إضافة الشريحة.' : 'The slide could not be added.'));
+        const details = [addRes?.message, ...(addRes?.errors || [])].filter(Boolean).join('\n');
+        alert(details || (language === 'ar' ? 'تعذر إضافة الشريحة.' : 'The slide could not be added.'));
         return;
       }
     }
@@ -693,6 +707,12 @@ export const PresentationsPage: React.FC = () => {
           el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       }, 150);
+    }
+    } catch (error: any) {
+      console.error('Failed to save presentation slide', error);
+      alert(error?.message || (language === 'ar' ? 'تعذر حفظ الشريحة. تحقق من الاتصال بالخادم وحاول مرة أخرى.' : 'Could not save the slide. Check the server connection and try again.'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -1467,7 +1487,8 @@ export const PresentationsPage: React.FC = () => {
               <h3 className="text-base font-black text-slate-900">
                 {editingSlide ? 'تعديل الشريحة' : 'إضافة شريحة جديدة'}
               </h3>
-              <button 
+              <button
+                type="button"
                 onClick={() => setIsSlideModalOpen(false)} 
                 className="text-slate-400 hover:text-slate-600"
               >
@@ -1831,11 +1852,11 @@ export const PresentationsPage: React.FC = () => {
 
                 {/* 3 Custom Feature Chips */}
                 <div className="pt-3 border-t border-slate-200/80 space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <label className="block text-[11px] font-bold text-slate-800">
-                      البطاقات الترويجية الثلاث (3 Highlight Chips)
+                      شارات الشريحة (Highlight Chips)
                     </label>
-                    <span className="text-[10px] text-slate-400">تظهر أعلى روابط التواصل</span>
+                    <span className="text-[10px] text-slate-400">اختيارية — الحقول الفارغة لا تظهر في العرض</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {slideForm.customChips.map((chip, cIdx) => (
@@ -1843,6 +1864,14 @@ export const PresentationsPage: React.FC = () => {
                         <div className="text-[10px] font-black text-cyan-800">
                           البطاقة {cIdx + 1}
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => setSlideForm(current => ({ ...current, customChips: current.customChips.filter((_, index) => index !== cIdx) }))}
+                          className="float-left text-[10px] font-semibold text-slate-400 hover:text-rose-600"
+                          aria-label={`حذف البطاقة ${cIdx + 1}`}
+                        >
+                          حذف
+                        </button>
                         <input
                           type="text"
                           placeholder="العنوان (إنجليزي)"
@@ -1867,6 +1896,13 @@ export const PresentationsPage: React.FC = () => {
                         />
                       </div>
                     ))}
+                    {slideForm.customChips.length < 6 && <button
+                      type="button"
+                      onClick={() => setSlideForm(current => ({ ...current, customChips: [...current.customChips, { titleEn: '', titleAr: '' }] }))}
+                      className="min-h-16 rounded-xl border border-dashed border-cyan-300 bg-white text-xs font-bold text-cyan-800 hover:bg-cyan-50"
+                    >
+                      + إضافة شارة
+                    </button>}
                   </div>
                 </div>
               </div>
@@ -1960,7 +1996,7 @@ export const PresentationsPage: React.FC = () => {
                   disabled={submitting}
                   className="px-6 py-2 bg-[#009688] hover:bg-[#00897B] text-white text-xs font-bold rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
                 >
-                  {submitting ? 'جاري الحفظ...' : 'حفظ الشريحة'}
+                  {submitting ? 'جاري الحفظ...' : editingSlide ? 'حفظ التعديلات' : 'إضافة الشريحة'}
                 </button>
               </div>
             </form>

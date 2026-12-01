@@ -76,6 +76,23 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     }
 
     const data = await response.json();
+    if (!response.ok) {
+      const body = data && typeof data === 'object' ? data : {};
+      const rawErrors = body.errors;
+      const errors = Array.isArray(rawErrors)
+        ? rawErrors.map(String)
+        : rawErrors && typeof rawErrors === 'object'
+          ? Object.values(rawErrors).flatMap(value => Array.isArray(value) ? value.map(String) : [String(value)])
+          : undefined;
+
+      return {
+        ...body,
+        success: false,
+        message: body.message || body.title || body.detail || `Request failed (${response.status})`,
+        errors
+      } as ApiResponse<T>;
+    }
+
     return data;
   } catch (error: any) {
     return {

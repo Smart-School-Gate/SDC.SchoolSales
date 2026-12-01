@@ -369,13 +369,16 @@ public class PresentationService : IPresentationService
 
     public async Task<ApiResponse<PresentationSlideDto>> AddSlideAsync(Guid presentationId, CreateSlideRequest request)
     {
-        var pres = await _db.Presentations.Include(p => p.Slides).FirstOrDefaultAsync(p => p.Id == presentationId);
+        var pres = await _db.Presentations.FirstOrDefaultAsync(p => p.Id == presentationId);
         if (pres == null)
         {
             return ApiResponse<PresentationSlideDto>.Fail("Presentation not found.");
         }
 
-        int maxOrder = pres.Slides.Any() ? pres.Slides.Max(s => s.DisplayOrder) : 0;
+        int maxOrder = await _db.PresentationSlides
+            .Where(s => s.PresentationId == presentationId)
+            .Select(s => (int?)s.DisplayOrder)
+            .MaxAsync() ?? 0;
 
         var slide = new PresentationSlide
         {
@@ -393,9 +396,10 @@ public class PresentationService : IPresentationService
             Notes = request.Notes?.Trim()
         };
 
-        pres.Slides.Add(slide);
-        pres.UpdatedAtUtc = DateTime.UtcNow;
-
+        // Adding a child slide should only insert that row. Updating the parent timestamp
+        // here creates an unnecessary write that can conflict with simultaneous edits or
+        // publish operations on the presentation.
+        _db.PresentationSlides.Add(slide);
         await _db.SaveChangesAsync();
 
         var dto = new PresentationSlideDto
