@@ -15,6 +15,8 @@ import {
   MoreVertical,
   RotateCcw,
   RotateCw,
+  ArrowUp,
+  ArrowDown,
   Edit,
   Trash2,
   X,
@@ -322,6 +324,7 @@ export const PresentationsPage: React.FC = () => {
   // Slide Editor Modal
   const [isSlideModalOpen, setIsSlideModalOpen] = useState(false);
   const [editingSlide, setEditingSlide] = useState<PresentationSlideDto | null>(null);
+  const [newSlidePosition, setNewSlidePosition] = useState(1);
   const [slideForm, setSlideForm] = useState({
     slideTitleAr: '',
     slideTitleEn: '',
@@ -534,6 +537,7 @@ export const PresentationsPage: React.FC = () => {
 
   const handleOpenAddSlide = () => {
     setEditingSlide(null);
+    setNewSlidePosition((selectedPres?.slides.length || 0) + 1);
     setSlideForm({
       slideTitleAr: '',
       slideTitleEn: '',
@@ -565,6 +569,21 @@ export const PresentationsPage: React.FC = () => {
       card2DescEn: ''
     });
     setIsSlideModalOpen(true);
+  };
+
+  const handleMoveSlide = async (slideId: string, direction: -1 | 1) => {
+    if (!selectedPres) return;
+    const orderedSlides = [...selectedPres.slides].sort((a, b) => a.displayOrder - b.displayOrder);
+    const currentIndex = orderedSlides.findIndex(slide => slide.id === slideId);
+    const targetIndex = currentIndex + direction;
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= orderedSlides.length) return;
+    [orderedSlides[currentIndex], orderedSlides[targetIndex]] = [orderedSlides[targetIndex], orderedSlides[currentIndex]];
+    const result = await api.reorderSlides(selectedPres.id, orderedSlides.map(slide => slide.id));
+    if (!result?.success) {
+      alert(result?.message || (language === 'ar' ? 'تعذر تغيير ترتيب الشريحة.' : 'Could not reorder the slide.'));
+      return;
+    }
+    await loadFullPresentation(selectedPres.id, selectedSlideId || slideId);
   };
 
   const handleOpenEditSlide = (slide: PresentationSlideDto) => {
@@ -688,6 +707,12 @@ export const PresentationsPage: React.FC = () => {
       });
       if (addRes?.success && addRes.data?.id) {
         preservedSlideId = addRes.data.id;
+        const orderedSlides = [...(selectedPres.slides || [])].sort((a, b) => a.displayOrder - b.displayOrder);
+        orderedSlides.splice(Math.max(0, Math.min(newSlidePosition - 1, orderedSlides.length)), 0, addRes.data);
+        const reorderRes = await api.reorderSlides(selectedPres.id, orderedSlides.map(slide => slide.id));
+        if (!reorderRes?.success) {
+          alert(reorderRes?.message || (language === 'ar' ? 'أُضيفت الشريحة لكن تعذر حفظ موضعها.' : 'The slide was added, but its position could not be saved.'));
+        }
       } else {
         const details = [addRes?.message, ...(addRes?.errors || [])].filter(Boolean).join('\n');
         alert(details || (language === 'ar' ? 'تعذر إضافة الشريحة.' : 'The slide could not be added.'));
@@ -1208,6 +1233,8 @@ export const PresentationsPage: React.FC = () => {
           {/* 3-Column Grid of Slide Cards in Light Mode (RTL ordering) */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5" dir="rtl">
             {filteredSlides.map((slide, idx) => {
+              const orderIndex = [...(selectedPres?.slides || [])].sort((a, b) => a.displayOrder - b.displayOrder).findIndex(item => item.id === slide.id);
+              const totalSlides = selectedPres?.slides.length || 0;
               const isSelected = selectedSlideId ? selectedSlideId === slide.id : idx === 0;
               const effectiveImgUrl = slide.imageUrl || DEFAULT_SLIDE_IMAGES[idx % DEFAULT_SLIDE_IMAGES.length];
               const parsedImages = parseSlideImages(slide.imageUrl, DEFAULT_SLIDE_IMAGES[idx % DEFAULT_SLIDE_IMAGES.length]);
@@ -1419,6 +1446,24 @@ export const PresentationsPage: React.FC = () => {
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
+                        disabled={orderIndex <= 0}
+                        onClick={(e) => { e.stopPropagation(); void handleMoveSlide(slide.id, -1); }}
+                        className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-cyan-50 text-slate-500 hover:text-cyan-700 border border-slate-200/60 flex items-center justify-center transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        title="تحريك الشريحة لأعلى"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={orderIndex < 0 || orderIndex === totalSlides - 1}
+                        onClick={(e) => { e.stopPropagation(); void handleMoveSlide(slide.id, 1); }}
+                        className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-cyan-50 text-slate-500 hover:text-cyan-700 border border-slate-200/60 flex items-center justify-center transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        title="تحريك الشريحة لأسفل"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleOpenEditSlide(slide);
@@ -1497,6 +1542,20 @@ export const PresentationsPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleSlideSubmit} className="space-y-3">
+              {!editingSlide && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">موضع الشريحة في العرض</label>
+                  <select
+                    value={newSlidePosition}
+                    onChange={e => setNewSlidePosition(Number(e.target.value))}
+                    className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:border-cyan-500 focus:bg-white focus:outline-none"
+                  >
+                    {Array.from({ length: (selectedPres?.slides.length || 0) + 1 }, (_, index) => (
+                      <option key={index + 1} value={index + 1}>{index === (selectedPres?.slides.length || 0) ? 'في نهاية العرض' : `قبل الشريحة ${index + 1}`}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   تصنيف الشريحة
