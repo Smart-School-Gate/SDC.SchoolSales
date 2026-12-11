@@ -626,19 +626,19 @@ public partial class DbSeeder
     private async Task UpdateBrandingAsync()
     {
         var users = await _db.Users.Where(u => u.FullName.Contains("SmartDevCo")).ToListAsync();
-        foreach (var u in users)
-        {
-            u.FullName = u.FullName.Replace("SmartDevCo", "Rootaca");
-        }
+        // foreach (var u in users)
+        // {
+        //     u.FullName = u.FullName.Replace("SmartDevCo", "Rootaca");
+        // }
 
         var presentations = await _db.Presentations
             .Where(p => p.Title.Contains("SmartDevCo") || p.Description.Contains("SmartDevCo") || p.Description.Contains("سمارت ديف"))
             .ToListAsync();
-        foreach (var p in presentations)
-        {
-            p.Title = p.Title.Replace("SmartDevCo", "Rootaca");
-            p.Description = p.Description.Replace("سمارت ديف كو", "روتاكا").Replace("سمارت ديف", "روتاكا").Replace("SmartDevCo", "Rootaca");
-        }
+        // foreach (var p in presentations)
+        // {
+        //     p.Title = p.Title.Replace("SmartDevCo", "Rootaca");
+        //     p.Description = p.Description.Replace("سمارت ديف كو", "روتاكا").Replace("سمارت ديف", "روتاكا").Replace("SmartDevCo", "Rootaca");
+        // }
 
         var slides = await _db.PresentationSlides
             .Where(s => s.SlideTitleAr.Contains("SmartDevCo") || s.SlideTitleAr.Contains("سمارت ديف") ||
@@ -647,13 +647,13 @@ public partial class DbSeeder
                         s.ContentEn.Contains("SmartDevCo"))
             .ToListAsync();
 
-        foreach (var s in slides)
-        {
-            s.SlideTitleAr = s.SlideTitleAr.Replace("سمارت ديف كو", "روتاكا").Replace("سمارت ديف", "روتاكا").Replace("SmartDevCo", "روتاكا Rootaca");
-            s.SlideTitleEn = s.SlideTitleEn.Replace("SmartDevCo", "Rootaca");
-            s.ContentAr = s.ContentAr.Replace("سمارت ديف كو", "روتاكا").Replace("سمارت ديف", "روتاكا").Replace("SmartDevCo", "Rootaca");
-            s.ContentEn = s.ContentEn.Replace("SmartDevCo", "Rootaca");
-        }
+        // foreach (var s in slides)
+        // {
+        //     s.SlideTitleAr = s.SlideTitleAr.Replace("سمارت ديف كو", "روتاكا").Replace("سمارت ديف", "روتاكا").Replace("SmartDevCo", "روتاكا Rootaca");
+        //     s.SlideTitleEn = s.SlideTitleEn.Replace("SmartDevCo", "Rootaca");
+        //     s.ContentAr = s.ContentAr.Replace("سمارت ديف كو", "روتاكا").Replace("سمارت ديف", "روتاكا").Replace("SmartDevCo", "Rootaca");
+        //     s.ContentEn = s.ContentEn.Replace("SmartDevCo", "Rootaca");
+        // }
 
         await _db.SaveChangesAsync();
     }
