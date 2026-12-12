@@ -60,17 +60,21 @@ export const CategoryPresentationSlide: React.FC<CategoryPresentationSlideProps>
   const dense = `${title} ${description} ${visiblePoints.join(' ')}`.length > 460 || visiblePoints.length > 6;
   const dark = theme.background.includes('text-white');
   const headingStyle = ['CoverIntroduction', 'TechnologyCapabilities', 'StrategicPartnershipVision', 'EnterpriseDigitalTransformation', 'WhySmartDevCo', 'ClosingContactInformation'].includes(category);
+  const titleParts = title.trim().split(/\s+[—–]\s+/, 2);
+  const primaryTitle = titleParts[0]?.trim() || '';
+  const secondaryTitle = titleParts[1]?.trim() || '';
 
   return <article dir={isAr ? 'rtl' : 'ltr'} className={`relative isolate mx-auto flex min-h-[min(78vh,900px)] w-full max-w-[1500px] flex-col overflow-hidden ${theme.background}`}>
     <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${theme.pattern} via-transparent to-transparent`} />
-    <main className={`relative grid flex-1 items-start gap-8 px-6 py-7 sm:px-10 lg:grid-cols-12 lg:gap-12 lg:px-14 ${headingStyle ? '' : 'lg:items-center'}`}>
-      <section className={`min-w-0 lg:col-span-6 ${visibleImages.length ? `${isAr ? 'lg:col-start-1' : 'lg:col-start-7'} lg:row-start-1` : 'lg:col-span-10 lg:col-start-2'} ${category === 'ClosingContactInformation' ? 'self-center text-center' : ''}`}>
+    <main className="relative grid flex-1 items-start gap-8 px-6 py-7 sm:px-10 lg:grid-cols-12 lg:gap-12 lg:px-14">
+      <section className={`min-w-0 lg:col-span-6 ${visibleImages.length ? 'lg:col-start-1 lg:row-start-1' : 'lg:col-span-10 lg:col-start-2'} ${category === 'ClosingContactInformation' ? 'self-center text-center' : ''}`}>
         <div className={`mb-4 flex flex-wrap items-center gap-3 text-xs font-black uppercase tracking-[0.16em] ${theme.accent}`}>
           <span className="h-px w-8 bg-current" />
           <span>{label || theme.label}</span>
           <span className="opacity-55">{String(slideNumber).padStart(2, '0')} / {String(totalSlides).padStart(2, '0')}</span>
         </div>
-        {title.trim() && <h1 className={`${headingStyle ? 'text-4xl sm:text-5xl xl:text-6xl' : 'text-3xl sm:text-4xl xl:text-5xl'} font-black leading-[1.15] tracking-tight`}><LinkifiedText text={title} /></h1>}
+        {primaryTitle && <h1 className={`${headingStyle ? 'text-4xl sm:text-5xl xl:text-6xl' : 'text-3xl sm:text-4xl xl:text-5xl'} font-black leading-[1.15] tracking-tight`}><LinkifiedText text={primaryTitle} /></h1>}
+        {secondaryTitle && <h2 className={`mt-3 text-lg font-bold leading-snug sm:text-xl xl:text-2xl ${dark ? 'text-slate-200' : 'text-slate-600'}`}><LinkifiedText text={secondaryTitle} /></h2>}
         {description.trim() && <SlideRichContent text={description} className={`mt-5 max-w-3xl text-sm leading-7 sm:text-base sm:leading-8 ${dark ? 'text-slate-200' : 'text-slate-600'}`} dir={isAr ? 'rtl' : 'ltr'} />}
 
         {visiblePoints.length > 0 && <div className={`mt-7 ${category === 'PotentialSolutionAreas' || category === 'TargetMarketsCustomers' || category === 'EducationRootacaSms' || category === 'EducationRootacaAcademy' ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2'}`}>
@@ -106,7 +110,7 @@ export const CategoryPresentationSlide: React.FC<CategoryPresentationSlideProps>
         </div>}
       </section>
 
-      {visibleImages.length > 0 && <section aria-label={isAr ? 'صور الشريحة' : 'Slide images'} className={`min-w-0 pt-8 sm:pt-12 lg:col-span-6 ${isAr ? 'lg:col-start-7' : 'lg:col-start-1'} lg:row-start-1 lg:pt-16 ${dense ? 'lg:min-h-[620px]' : 'lg:min-h-[480px]'}`}>
+      {visibleImages.length > 0 && <section aria-label={isAr ? 'صور الشريحة' : 'Slide images'} className={`min-w-0 pt-8 sm:pt-12 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:pt-0 ${dense ? 'lg:min-h-[620px]' : 'lg:min-h-[480px]'}`}>
         <div className={`grid h-full min-h-[40vh] ${dense ? 'lg:min-h-[68vh]' : 'lg:min-h-[52vh]'} gap-3 sm:gap-4 ${visibleImages.length === 1 ? 'grid-cols-1' : visibleImages.length === 2 ? 'grid-cols-2' : 'grid-cols-2 grid-rows-2'}`}>
           {visibleImages.map((image, index) => {
             const caption = isAr ? image.subtitle || image.title || image.caption : image.title || image.subtitle || image.caption;
