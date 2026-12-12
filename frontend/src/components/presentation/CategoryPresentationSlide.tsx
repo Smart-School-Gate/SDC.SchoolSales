@@ -60,13 +60,14 @@ export const CategoryPresentationSlide: React.FC<CategoryPresentationSlideProps>
   const dense = `${title} ${description} ${visiblePoints.join(' ')}`.length > 460 || visiblePoints.length > 6;
   const dark = theme.background.includes('text-white');
   const headingStyle = ['CoverIntroduction', 'TechnologyCapabilities', 'StrategicPartnershipVision', 'EnterpriseDigitalTransformation', 'WhySmartDevCo', 'ClosingContactInformation'].includes(category);
-  const titleParts = title.trim().split(/\s+[—–]\s+/, 2);
-  const primaryTitle = titleParts[0]?.trim() || '';
-  const secondaryTitle = titleParts[1]?.trim() || '';
+  const titleParts = title.trim().split(/\s+[—–]\s+|\r?\n/, 2);
+  const cleanHeading = (value: string) => value.replace(/^\s*#{1,6}\s*/, '').trim();
+  const primaryTitle = cleanHeading(titleParts[0] || '');
+  const secondaryTitle = cleanHeading(titleParts[1] || '');
 
   return <article dir={isAr ? 'rtl' : 'ltr'} className={`relative isolate mx-auto flex min-h-[min(78vh,900px)] w-full max-w-[1500px] flex-col overflow-hidden ${theme.background}`}>
     <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${theme.pattern} via-transparent to-transparent`} />
-    <main className="relative grid flex-1 items-start gap-8 px-6 py-7 sm:px-10 lg:grid-cols-12 lg:gap-12 lg:px-14">
+    <main className="relative grid flex-1 items-stretch gap-8 px-6 py-7 sm:px-10 lg:grid-cols-12 lg:gap-12 lg:px-14">
       <section className={`min-w-0 lg:col-span-6 ${visibleImages.length ? 'lg:col-start-1 lg:row-start-1' : 'lg:col-span-10 lg:col-start-2'} ${category === 'ClosingContactInformation' ? 'self-center text-center' : ''}`}>
         <div className={`mb-4 flex flex-wrap items-center gap-3 text-xs font-black uppercase tracking-[0.16em] ${theme.accent}`}>
           <span className="h-px w-8 bg-current" />
@@ -75,7 +76,7 @@ export const CategoryPresentationSlide: React.FC<CategoryPresentationSlideProps>
         </div>
         {primaryTitle && <h1 className={`${headingStyle ? 'text-4xl sm:text-5xl xl:text-6xl' : 'text-3xl sm:text-4xl xl:text-5xl'} font-black leading-[1.15] tracking-tight`}><LinkifiedText text={primaryTitle} /></h1>}
         {secondaryTitle && <h2 className={`mt-3 text-lg font-bold leading-snug sm:text-xl xl:text-2xl ${dark ? 'text-slate-200' : 'text-slate-600'}`}><LinkifiedText text={secondaryTitle} /></h2>}
-        {description.trim() && <SlideRichContent text={description} className={`mt-5 max-w-3xl text-sm leading-7 sm:text-base sm:leading-8 ${dark ? 'text-slate-200' : 'text-slate-600'}`} dir={isAr ? 'rtl' : 'ltr'} />}
+        {description.trim() && <SlideRichContent text={description} className={`mt-5 ${dense ? 'max-w-none' : 'max-w-3xl'} text-sm leading-7 sm:text-base sm:leading-8 ${dark ? 'text-slate-200' : 'text-slate-600'}`} dir={isAr ? 'rtl' : 'ltr'} />}
 
         {visiblePoints.length > 0 && <div className={`mt-7 ${category === 'PotentialSolutionAreas' || category === 'TargetMarketsCustomers' || category === 'EducationRootacaSms' || category === 'EducationRootacaAcademy' ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2'}`}>
           {pointBlocks.map((block, blockIndex) => block.type === 'table'
@@ -111,11 +112,11 @@ export const CategoryPresentationSlide: React.FC<CategoryPresentationSlideProps>
       </section>
 
       {visibleImages.length > 0 && <section aria-label={isAr ? 'صور الشريحة' : 'Slide images'} className={`min-w-0 pt-8 sm:pt-12 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:pt-0 ${dense ? 'lg:min-h-[620px]' : 'lg:min-h-[480px]'}`}>
-        <div className={`grid h-full min-h-[40vh] ${dense ? 'lg:min-h-[68vh]' : 'lg:min-h-[52vh]'} gap-3 sm:gap-4 ${visibleImages.length === 1 ? 'grid-cols-1' : visibleImages.length === 2 ? 'grid-cols-2' : 'grid-cols-2 grid-rows-2'}`}>
+        <div className={`grid h-full min-h-[40vh] ${dense ? 'lg:min-h-[68vh]' : 'lg:min-h-[52vh]'} gap-3 sm:gap-4 grid-cols-1 ${visibleImages.length === 2 ? 'grid-rows-2' : visibleImages.length === 3 ? 'grid-rows-3' : visibleImages.length === 4 ? 'grid-rows-4' : ''}`}>
           {visibleImages.map((image, index) => {
             const caption = isAr ? image.subtitle || image.title || image.caption : image.title || image.subtitle || image.caption;
             const isLogo = /logo|smartdevco|\bedge\b/i.test(`${image.title || ''} ${image.subtitle || ''} ${image.caption || ''}`);
-            return <button key={`${image.url}-${index}`} type="button" onClick={() => onImageClick?.(images.indexOf(image))} className={`group relative min-h-[160px] overflow-hidden rounded-2xl border text-start shadow-lg ${visibleImages.length === 1 ? 'min-h-[42vh]' : visibleImages.length === 2 ? 'min-h-[42vh]' : ''} ${visibleImages.length === 3 && index === 0 ? 'row-span-2' : ''} ${dark ? 'border-white/15 bg-slate-950' : 'border-slate-200 bg-white'}`}>
+            return <button key={`${image.url}-${index}`} type="button" onClick={() => onImageClick?.(images.indexOf(image))} className={`group relative min-h-[160px] overflow-hidden rounded-2xl border text-start shadow-lg ${visibleImages.length === 1 || visibleImages.length === 2 ? 'min-h-[42vh]' : ''} ${dark ? 'border-white/15 bg-slate-950' : 'border-slate-200 bg-white'}`}>
               <img src={image.url} alt={caption || title} loading={index === 0 ? 'eager' : 'lazy'} onError={event => { (event.currentTarget.parentElement as HTMLElement | null)?.remove(); }} className={`absolute inset-0 h-full w-full ${isLogo ? 'object-contain p-6 sm:p-10' : 'object-cover transition-transform duration-500 group-hover:scale-[1.025]'}`} />
               {caption?.trim() && <span className="absolute inset-x-2 bottom-2 rounded-lg bg-slate-950/70 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm"><LinkifiedText text={caption} /></span>}
               {visibleImages.length > 1 && <span className="absolute end-3 top-3 grid size-7 place-items-center rounded-full bg-slate-950/70 text-[10px] font-black text-white">{String(index + 1).padStart(2, '0')}</span>}
