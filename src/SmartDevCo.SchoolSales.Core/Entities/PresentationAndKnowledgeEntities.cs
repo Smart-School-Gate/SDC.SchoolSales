@@ -9,6 +9,7 @@ public class Presentation : BaseEntity
 
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public string? BrandLogoUrl { get; set; }
     public bool IsTemplate { get; set; }
     public ProductInterest SelectedProducts { get; set; } = ProductInterest.Both;
     public int VersionNumber { get; set; } = 1;

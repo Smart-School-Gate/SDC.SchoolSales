@@ -201,6 +201,7 @@ export const api = {
     return request<PresentationDto[]>(`/presentations?${query.toString()}`);
   },
   getPresentationById: (id: string) => request<PresentationDto>(`/presentations/${id}`),
+  updatePresentationBranding: (id: string, body: { brandLogoUrl?: string | null }) => request<PresentationDto>(`/presentations/${id}/branding`, { method: 'PUT', body: JSON.stringify(body) }),
   createPresentation: (body: any) => request<PresentationDto>('/presentations', { method: 'POST', body: JSON.stringify(body) }),
   duplicatePresentation: (id: string, body?: { newTitle?: string; targetSchoolId?: string; isTemplate?: boolean }) =>
     request<PresentationDto>(`/presentations/${id}/duplicate`, { method: 'POST', body: JSON.stringify(body || {}) }),

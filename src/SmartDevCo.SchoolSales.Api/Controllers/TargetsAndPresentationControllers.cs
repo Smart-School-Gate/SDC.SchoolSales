@@ -112,6 +112,17 @@ public class PresentationsController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPut("{id:guid}/branding")]
+    public async Task<ActionResult<ApiResponse<PresentationDto>>> UpdatePresentationBranding(Guid id, [FromBody] UpdatePresentationBrandingRequest request)
+    {
+        var result = await _presentationService.UpdatePresentationBrandingAsync(id, request);
+        if (!result.Success)
+        {
+            return BadRequest(result);
+        }
+        return Ok(result);
+    }
+
     [HttpPost]
     public async Task<ActionResult<ApiResponse<PresentationDto>>> CreatePresentation([FromBody] CreatePresentationRequest request)
     {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,6 +10,8 @@ import { SlideImageItem } from './SlideMultiImagesView';
 import { LazyImage } from '../ui/LazyImage';
 import { LinkifiedText } from './LinkifiedText';
 import { SlidePointContent, SlideRichContent } from './SlideRichContent';
+import { SlideBrandLogo } from './SlideBrandLogo';
+import { getSlideImageCaption } from './SlideImageLightbox';
 
 interface SlideFullscreenCyberViewProps {
   tag?: string;
@@ -24,6 +26,8 @@ interface SlideFullscreenCyberViewProps {
   overviewTitle?: string;
   overviewDesc?: string;
   images?: SlideImageItem[];
+  imagesAboveContent?: boolean;
+  brandLogoUrl?: string;
   currentSlideNum?: number;
   totalSlides?: number;
   onPrev?: () => void;
@@ -48,6 +52,8 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
   overviewTitle,
   overviewDesc,
   images,
+  imagesAboveContent = false,
+  brandLogoUrl,
   currentSlideNum = 1,
   totalSlides = 12,
   onPrev,
@@ -72,15 +78,25 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
   ].filter((card) => card.title || card.desc);
 
   const effectiveImages = (images || []).filter(image => image.url?.trim()).slice(0, 4);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const activeImage = effectiveImages[activeImageIndex] || effectiveImages[0];
   const visibleDesc = effectiveDesc?.trim() || '';
   const slideNumStr = String(currentSlideNum).padStart(2, '0');
   const totalSlidesStr = String(totalSlides).padStart(2, '0');
+
+  useEffect(() => setActiveImageIndex(0), [effectiveImages[0]?.url]);
+  useEffect(() => {
+    if (!imagesAboveContent || effectiveImages.length < 2) return;
+    const timer = window.setInterval(() => setActiveImageIndex(index => (index + 1) % effectiveImages.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [imagesAboveContent, effectiveImages.length]);
 
   return (
     <div
       dir={dir}
       className={`relative w-full min-h-full bg-[#040C1A] text-white flex flex-col justify-start p-6 pb-10 sm:p-10 sm:pb-12 lg:p-14 lg:pb-16 overflow-visible font-sans ${className}`}
     >
+      <SlideBrandLogo logoUrl={brandLogoUrl} isAr={isAr} isDark />
       
       {/* ----------------------------------------------------------------- */}
       {/* AMBIENT CYBER LIGHT EFFECTS & GRID PATTERNS                       */}
@@ -99,13 +115,24 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
         }}
       />
 
+      {imagesAboveContent && activeImage && <div className="relative z-10 mx-auto mb-7 h-[min(34vh,300px)] min-h-[190px] w-full max-w-7xl overflow-hidden rounded-2xl border border-cyan-500/20 bg-slate-900 shadow-xl sm:rounded-3xl">
+        <button type="button" onClick={() => onImageClick?.(activeImageIndex)} className={`absolute inset-0 h-full w-full ${onImageClick ? 'cursor-zoom-in' : ''}`} aria-label={isAr ? 'تكبير الصورة الحالية' : 'Zoom current image'}>
+          <LazyImage key={activeImage.url} priority src={activeImage.url} alt={activeImage.title || activeImage.subtitle || effectiveTitle} className="h-full w-full object-cover" onError={event => { (event.currentTarget.parentElement as HTMLElement | null)?.remove(); }} />
+        </button>
+        {effectiveImages.length > 1 && <>
+          <button type="button" onClick={() => setActiveImageIndex(index => (index - 1 + effectiveImages.length) % effectiveImages.length)} className="absolute start-3 top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-slate-950/70 text-white backdrop-blur" aria-label={isAr ? 'الصورة السابقة' : 'Previous image'}>{isAr ? <ChevronRight className="size-5" /> : <ChevronLeft className="size-5" />}</button>
+          <button type="button" onClick={() => setActiveImageIndex(index => (index + 1) % effectiveImages.length)} className="absolute end-3 top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-slate-950/70 text-white backdrop-blur" aria-label={isAr ? 'الصورة التالية' : 'Next image'}>{isAr ? <ChevronLeft className="size-5" /> : <ChevronRight className="size-5" />}</button>
+          <span className="absolute end-3 top-3 z-10 rounded-full bg-slate-950/70 px-3 py-1.5 text-xs font-black text-white">{String(activeImageIndex + 1).padStart(2, '0')} / {String(effectiveImages.length).padStart(2, '0')}</span>
+        </>}
+      </div>}
+
       {/* ----------------------------------------------------------------- */}
       {/* MAIN CONTENT STAGE (Split 2 Columns: Story & Visuals)             */}
       {/* ----------------------------------------------------------------- */}
-      <div className="flex-none w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start z-10">
+      <div className={`relative z-10 flex-none w-full max-w-7xl mx-auto grid grid-cols-1 gap-8 lg:gap-12 items-start ${imagesAboveContent ? '' : 'lg:grid-cols-12'}`}>
         
         {/* STORY COLUMN: Typography & Content Card (5 cols) */}
-        <div className="lg:col-span-5 flex flex-col justify-center space-y-5 text-start">
+        <div className={`flex flex-col justify-center space-y-5 text-start ${imagesAboveContent ? 'w-full' : 'lg:col-span-5'}`}>
           
           {/* Glowing Pill Tag */}
           {tag.trim() && <div className="flex items-center gap-2">
@@ -156,36 +183,21 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
         </div>
 
         {/* VISUALS COLUMN: Single Hero or 2x2 Grid (7 cols) */}
-        {effectiveImages.length > 0 && <div className="lg:col-span-7 w-full flex items-start justify-center pt-8 sm:pt-12 lg:pt-16">
-          {effectiveImages.length === 1 ? (
-            <div
-              onClick={() => onImageClick?.(0)}
-                className={`relative w-full min-h-[48vh] aspect-[16/10] rounded-2xl sm:rounded-3xl overflow-hidden border border-cyan-500/20 shadow-[0_0_25px_rgba(0,0,0,0.6)] group bg-slate-900 ${onImageClick ? 'cursor-zoom-in' : ''}`}
-            >
-              <LazyImage
-                priority
-                src={effectiveImages[0].url}
-                alt={effectiveTitle}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-              <div className="absolute inset-0 border border-cyan-400/0 group-hover:border-cyan-400/40 rounded-2xl sm:rounded-3xl transition-all duration-300 pointer-events-none shadow-[inset_0_0_15px_rgba(6,182,212,0.2)]" />
-            </div>
-          ) : (
-            <div className={`grid gap-3 sm:gap-4 w-full min-h-[50vh] ${effectiveImages.length === 2 ? 'grid-cols-2 grid-rows-1' : 'grid-cols-2 grid-rows-2'}`}>
+        {!imagesAboveContent && effectiveImages.length > 0 && <div className="lg:col-span-7 w-full flex flex-col gap-3 pt-8 sm:pt-12 lg:pt-16">
+          <div className="flex w-full flex-col gap-3 sm:gap-4">
               {effectiveImages.map((img, idx) => {
-                const label = isAr ? (img.subtitle || img.title) : (img.title || img.subtitle);
+                const label = getSlideImageCaption(img, isAr);
                 return (
-                  <div
+                  <button type="button"
                     key={idx}
                     onClick={() => onImageClick?.(idx)}
-                    className={`relative rounded-2xl sm:rounded-3xl overflow-hidden border border-cyan-500/20 shadow-[0_0_20px_rgba(0,0,0,0.5)] group bg-slate-900 ${effectiveImages.length === 3 && idx === 0 ? 'row-span-2' : ''} ${onImageClick ? 'cursor-zoom-in' : ''}`}
+                    className={`relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-cyan-500/20 shadow-[0_0_20px_rgba(0,0,0,0.5)] group bg-transparent text-start ${onImageClick ? 'cursor-zoom-in' : ''}`}
                   >
                     <LazyImage
                       priority
                       src={img.url}
                       alt={label || `Visual ${idx + 1}`}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      className="block w-full h-auto object-contain"
                       onError={(e) => { (e.currentTarget.parentElement as HTMLElement | null)?.remove(); }}
                     />
                     
@@ -203,11 +215,10 @@ export const SlideFullscreenCyberView: React.FC<SlideFullscreenCyberViewProps> =
 
                     {/* Cyber corner accents */}
                     <div className="absolute inset-0 border border-cyan-400/0 group-hover:border-cyan-400/40 rounded-2xl sm:rounded-3xl transition-all duration-300 pointer-events-none shadow-[inset_0_0_15px_rgba(6,182,212,0.2)]" />
-                  </div>
+                  </button>
                 );
               })}
-            </div>
-          )}
+          </div>
         </div>}
 
       </div>

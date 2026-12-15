@@ -290,6 +290,7 @@ export interface PresentationDto {
   schoolName?: string;
   title: string;
   description?: string;
+  brandLogoUrl?: string;
   isTemplate: boolean;
   selectedProducts: ProductInterest;
   versionNumber: number;
@@ -322,6 +323,7 @@ export interface PublicPresentationDto {
   shareToken: string;
   title: string;
   description?: string;
+  brandLogoUrl?: string;
   schoolName?: string;
   selectedProducts: ProductInterest;
   versionNumber: number;

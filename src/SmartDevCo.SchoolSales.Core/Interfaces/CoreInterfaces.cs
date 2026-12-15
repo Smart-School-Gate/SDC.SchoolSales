@@ -99,6 +99,7 @@ public interface IPresentationService
 {
     Task<ApiResponse<List<PresentationDto>>> GetPresentationsAsync(Guid? schoolId = null, bool? templatesOnly = null);
     Task<ApiResponse<PresentationDto>> GetPresentationByIdAsync(Guid id);
+    Task<ApiResponse<PresentationDto>> UpdatePresentationBrandingAsync(Guid id, UpdatePresentationBrandingRequest request);
     Task<ApiResponse<PresentationDto>> CreatePresentationAsync(CreatePresentationRequest request);
     Task<ApiResponse<PresentationDto>> DuplicatePresentationAsync(Guid id, DuplicatePresentationRequest? request);
     Task<ApiResponse<PresentationDto>> DuplicateForSchoolAsync(Guid templateId, Guid schoolId);

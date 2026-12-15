@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Building2,
   Laptop,
   Activity,
-  ZoomIn
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { SlideImageItem } from './SlideMultiImagesView';
+import { getSlideImageCaption } from './SlideImageLightbox';
 import { SlideSocialFooter } from './SlideSocialFooter';
+import { SlideBrandLogo } from './SlideBrandLogo';
 import { LazyImage } from '../ui/LazyImage';
 import { LinkifiedText } from './LinkifiedText';
 import { SlidePointContent, SlideRichContent } from './SlideRichContent';
@@ -19,6 +22,8 @@ interface SlideFourImagesViewProps {
   subtitleEn?: string;
   badges?: Array<{ label: string; colorClass: string }>;
   images?: SlideImageItem[];
+  imagesAboveContent?: boolean;
+  brandLogoUrl?: string;
   points?: string[];
   visionTitle?: string;
   visionDesc?: string;
@@ -108,6 +113,8 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
   subtitleEn,
   badges,
   images = [],
+  imagesAboveContent = false,
+  brandLogoUrl,
   points = [],
   visionTitle,
   visionDesc,
@@ -136,20 +143,48 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
   const visiblePoints = points.filter(point => point?.trim());
   const visibleChips = (chips || []).filter(chip => chip.titleAr?.trim() || chip.titleEn?.trim());
   const isDense = `${effectiveTitle} ${effectiveSubtitle} ${visiblePoints.join(' ')}`.length > 420 || visiblePoints.length > 5;
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isCarouselPaused, setIsCarouselPaused] = useState(false);
+  const activeImage = effectiveImages[activeImageIndex] || effectiveImages[0];
+  const activeCaption = activeImage && getSlideImageCaption(activeImage, isAr);
+  const pointHeadingCount = visiblePoints.filter(point => point.trim() && !/^\s*[-–—•·]\s+/.test(point)).length;
+  const useGroupedPoints = visiblePoints.length >= 8;
+
+  useEffect(() => setActiveImageIndex(0), [effectiveTitle, effectiveImages[0]?.url]);
+
+  useEffect(() => {
+    if (effectiveImages.length < 2 || isCarouselPaused) return;
+    const timer = window.setInterval(() => setActiveImageIndex(index => (index + 1) % effectiveImages.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [effectiveImages.length, isCarouselPaused]);
 
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
       className={`w-full max-w-[1360px] mx-auto bg-white rounded-[28px] sm:rounded-[36px] border border-slate-200/90 shadow-2xl shadow-cyan-950/5 p-5 sm:p-7 lg:p-8 flex flex-col justify-between transition-all duration-300 relative overflow-hidden ${className}`}
     >
+      <SlideBrandLogo logoUrl={brandLogoUrl} isAr={isAr} />
       
-      {/* ---------------------------------------------------- */}
-      {/* MAIN BODY: 2 Columns (Content on one side, Images on the other) */}
-      {/* ---------------------------------------------------- */}
-      <div className="flex flex-col lg:flex-row gap-5 lg:gap-8 flex-1 min-h-0 items-stretch my-2">
-        
-        {/* COLUMN 1: Title + Badges + Full Formatted Content */}
-        <div className="w-full lg:w-[48%] flex flex-col justify-start min-w-0 text-start space-y-3">
+      {/* Multiple images stay together in a compact carousel above the slide content. */}
+      {imagesAboveContent && activeImage && <div
+        className="group relative mb-6 h-[min(38vh,360px)] min-h-[210px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-md sm:mb-8 sm:rounded-3xl"
+        onMouseEnter={() => setIsCarouselPaused(true)}
+        onMouseLeave={() => setIsCarouselPaused(false)}
+      >
+        <button type="button" onClick={() => onImageClick?.(effectiveImages.indexOf(activeImage))} className="absolute inset-0 h-full w-full cursor-zoom-in" aria-label={isAr ? 'تكبير الصورة الحالية' : 'Zoom current image'}>
+          <LazyImage key={activeImage.url} priority src={activeImage.url} alt={activeCaption || effectiveTitle} className="h-full w-full object-cover transition-opacity duration-500" onError={event => { (event.currentTarget.parentElement as HTMLElement | null)?.remove(); }} />
+        </button>
+        {effectiveImages.length > 1 && <>
+          <button type="button" onClick={() => setActiveImageIndex(index => (index - 1 + effectiveImages.length) % effectiveImages.length)} className="absolute start-3 top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-slate-950/70 text-white shadow-lg backdrop-blur transition hover:bg-slate-950 sm:start-5 sm:size-11" aria-label={isAr ? 'الصورة السابقة' : 'Previous image'}>{isAr ? <ChevronRight className="size-5" /> : <ChevronLeft className="size-5" />}</button>
+          <button type="button" onClick={() => setActiveImageIndex(index => (index + 1) % effectiveImages.length)} className="absolute end-3 top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-slate-950/70 text-white shadow-lg backdrop-blur transition hover:bg-slate-950 sm:end-5 sm:size-11" aria-label={isAr ? 'الصورة التالية' : 'Next image'}>{isAr ? <ChevronLeft className="size-5" /> : <ChevronRight className="size-5" />}</button>
+          <span className="absolute end-3 top-3 z-10 rounded-full bg-slate-950/70 px-3 py-1.5 text-xs font-black text-white backdrop-blur sm:end-5 sm:top-5">{String(activeImageIndex + 1).padStart(2, '0')} / {String(effectiveImages.length).padStart(2, '0')}</span>
+        </>}
+        {activeCaption?.trim() && <span className="absolute inset-x-14 bottom-3 z-10 rounded-xl bg-slate-950/75 px-4 py-2 text-center text-xs font-bold text-white backdrop-blur-sm sm:bottom-4 sm:text-sm"><LinkifiedText text={activeCaption} /></span>}
+      </div>}
+
+      {/* Title and content span the full width under the carousel. */}
+      <div className={`flex min-h-0 flex-1 items-stretch gap-5 sm:gap-7 ${imagesAboveContent ? 'flex-col' : 'flex-col lg:flex-row lg:gap-8'}`}>
+        <div className={`flex min-w-0 flex-col justify-start space-y-3 text-start ${imagesAboveContent ? 'w-full' : 'w-full lg:w-[48%]'}`}>
           {/* Badges Pill Tags */}
           {effectiveBadges.length > 0 && <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             {effectiveBadges.map((b, idx) => (
@@ -172,7 +207,7 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
           {/* Slide Content with exact line breaks, empty lines, and spacing */}
           {effectiveSubtitle && <SlideRichContent text={effectiveSubtitle} dir={isAr ? 'rtl' : 'ltr'} className="text-xs sm:text-sm lg:text-[14px] text-slate-700 font-medium leading-relaxed pe-2" />}
 
-          {visiblePoints.length > 0 && <SlidePointContent points={visiblePoints} dir={isAr ? 'rtl' : 'ltr'} />}
+          {visiblePoints.length > 0 && <SlidePointContent points={visiblePoints} grouped={useGroupedPoints} dir={isAr ? 'rtl' : 'ltr'} />}
 
           {hasSummaryCards && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -200,44 +235,14 @@ export const SlideFourImagesView: React.FC<SlideFourImagesViewProps> = ({
           )}
         </div>
 
-        {/* COLUMN 2: 2x2 Grid of Images (جنب الكلام) */}
-        {effectiveImages.length > 0 && <div className="w-full lg:w-[52%] flex flex-col justify-center min-h-0 lg:pt-10">
-          <div className={`grid gap-2.5 sm:gap-3.5 w-full min-h-[280px] ${isDense ? 'lg:min-h-[560px]' : 'lg:min-h-[420px]'} ${effectiveImages.length === 1 ? 'grid-cols-1 grid-rows-1' : effectiveImages.length === 2 ? 'grid-cols-2 grid-rows-1' : 'grid-cols-2 grid-rows-2'}`}>
+        {!imagesAboveContent && effectiveImages.length > 0 && <div className="flex w-full self-start flex-col justify-start lg:w-[52%]">
+          <div className="flex w-full flex-col gap-2.5 sm:gap-3.5">
             {effectiveImages.map((img, idx) => {
-              const caption = isAr ? (img.subtitle || img.title) : (img.title || img.subtitle);
-
-              return (
-                <div
-                  key={idx}
-                  onClick={() => onImageClick && onImageClick(idx)}
-                  className={`relative rounded-xl sm:rounded-2xl overflow-hidden min-h-0 bg-slate-100 border border-slate-200/80 shadow-2xs group ${effectiveImages.length === 1 ? 'aspect-[16/10]' : idx === 0 && effectiveImages.length === 3 ? 'row-span-2' : ''} ${onImageClick ? 'cursor-zoom-in' : 'cursor-pointer'}`}
-                >
-                  <LazyImage
-                    priority
-                    src={img.url}
-                    alt={caption || `Campus Photo ${idx + 1}`}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      onError={(e) => { (e.currentTarget.parentElement as HTMLElement | null)?.remove(); }}
-                  />
-
-                  {/* Dark Vignette Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-
-                  {/* Center Bottom Frosted Pill Overlay Badge in selected language */}
-                  {caption && (
-                    <div className="absolute bottom-2 inset-x-1.5 flex justify-center pointer-events-none z-10">
-                      <div className="bg-black/60 backdrop-blur-md text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-white/20 shadow-md truncate max-w-[92%] text-center">
-                        <LinkifiedText text={caption} />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Hover Zoom Icon */}
-                  <div className="absolute top-2 end-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 backdrop-blur-xs text-white p-1 rounded-lg text-xs shadow-md">
-                    <ZoomIn className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-              );
+              const caption = getSlideImageCaption(img, isAr);
+              return <button key={`${img.url}-${idx}`} type="button" onClick={() => onImageClick?.(idx)} className="group relative w-full overflow-hidden rounded-xl border border-slate-200/80 bg-transparent text-start shadow-sm sm:rounded-2xl">
+                <LazyImage priority={idx === 0} src={img.url} alt={caption || `Slide photo ${idx + 1}`} className="block h-auto w-full object-contain" onError={event => { (event.currentTarget.parentElement as HTMLElement | null)?.remove(); }} />
+                {caption?.trim() && <span className="absolute inset-x-2 bottom-2 rounded-lg bg-slate-950/70 px-3 py-1.5 text-center text-xs font-bold text-white backdrop-blur-sm"><LinkifiedText text={caption} /></span>}
+              </button>;
             })}
           </div>
         </div>}

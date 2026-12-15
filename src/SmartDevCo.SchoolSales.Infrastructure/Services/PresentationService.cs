@@ -49,6 +49,7 @@ public class PresentationService : IPresentationService
                 SchoolName = p.School != null ? p.School.Name : null,
                 Title = p.Title,
                 Description = p.Description,
+                BrandLogoUrl = p.BrandLogoUrl,
                 IsTemplate = p.IsTemplate,
                 SelectedProducts = p.SelectedProducts,
                 VersionNumber = p.VersionNumber,
@@ -123,6 +124,7 @@ public class PresentationService : IPresentationService
             SchoolName = presentation.School?.Name,
             Title = presentation.Title,
             Description = presentation.Description,
+            BrandLogoUrl = presentation.BrandLogoUrl,
             IsTemplate = presentation.IsTemplate,
             SelectedProducts = presentation.SelectedProducts,
             VersionNumber = presentation.VersionNumber,
@@ -155,6 +157,37 @@ public class PresentationService : IPresentationService
         };
 
         return ApiResponse<PresentationDto>.Ok(dto);
+    }
+
+    public async Task<ApiResponse<PresentationDto>> UpdatePresentationBrandingAsync(Guid id, UpdatePresentationBrandingRequest request)
+    {
+        var presentation = await _db.Presentations.FirstOrDefaultAsync(p => p.Id == id);
+        if (presentation == null)
+        {
+            return ApiResponse<PresentationDto>.Fail("Presentation not found.");
+        }
+
+        var logoUrl = request.BrandLogoUrl?.Trim();
+        if (!string.IsNullOrWhiteSpace(logoUrl))
+        {
+            var isLocalLogo = logoUrl.StartsWith("/brand-logos/", StringComparison.Ordinal);
+            var isWebUrl = Uri.TryCreate(logoUrl, UriKind.Absolute, out var uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+            if (!isLocalLogo && !isWebUrl)
+            {
+                return ApiResponse<PresentationDto>.Fail("Logo must be a web URL or a built-in logo.");
+            }
+            if (logoUrl.Length > 2000)
+            {
+                return ApiResponse<PresentationDto>.Fail("Logo URL is too long.");
+            }
+        }
+
+        presentation.BrandLogoUrl = string.IsNullOrWhiteSpace(logoUrl) ? null : logoUrl;
+        presentation.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        await _audit.LogAsync("UpdatePresentationBranding", "Presentation", id.ToString(), new { presentation.BrandLogoUrl });
+        return await GetPresentationByIdAsync(id);
     }
 
     public async Task<ApiResponse<PresentationDto>> CreatePresentationAsync(CreatePresentationRequest request)
@@ -276,6 +309,7 @@ public class PresentationService : IPresentationService
             SchoolId = school?.Id ?? (request?.TargetSchoolId ?? source.SchoolId),
             Title = newTitle,
             Description = !string.IsNullOrWhiteSpace(source.Description) ? source.Description : $"نسخة من {source.Title}",
+            BrandLogoUrl = source.BrandLogoUrl,
             IsTemplate = isTemplate,
             SelectedProducts = source.SelectedProducts,
             VersionNumber = 1,
@@ -603,6 +637,7 @@ public class PresentationService : IPresentationService
             ShareToken = pres.ShareToken,
             Title = pres.Title,
             Description = pres.Description,
+            BrandLogoUrl = pres.BrandLogoUrl,
             SchoolName = pres.School?.Name,
             SelectedProducts = pres.SelectedProducts,
             VersionNumber = pres.VersionNumber,

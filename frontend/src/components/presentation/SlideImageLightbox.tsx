@@ -9,6 +9,14 @@ export interface SlideImageItem {
   caption?: string;
 }
 
+export const getSlideImageCaption = (image: SlideImageItem, isAr: boolean) => {
+  const title = image.title?.trim() || '';
+  const subtitle = image.subtitle?.trim() || '';
+  const caption = image.caption?.trim() || '';
+  if (caption && caption !== title && caption !== subtitle) return caption;
+  return isAr ? subtitle || title || caption : title || subtitle || caption;
+};
+
 const FALLBACK_IMG = 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1000&auto=format&fit=crop';
 
 interface SlideImageLightboxProps {
@@ -72,7 +80,7 @@ export const SlideImageLightbox: React.FC<SlideImageLightboxProps> = ({
               {index + 1} / {images.length}
             </span>
             <span className="text-xs sm:text-sm font-bold text-slate-100 truncate">
-              {image.title || image.caption || altTitle || 'عرض الصورة بكامل الحجم'}
+              {getSlideImageCaption(image, true) || altTitle || 'عرض الصورة بكامل الحجم'}
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -142,8 +150,8 @@ export const SlideImageLightbox: React.FC<SlideImageLightboxProps> = ({
 
         {(image.title || image.subtitle || image.caption) && (
           <div className="bg-slate-900/90 border border-slate-700/80 px-4 py-2 rounded-xl text-white text-xs sm:text-sm font-semibold max-w-2xl text-center shadow-lg">
-            <span className="font-bold text-white block">{image.title || image.caption}</span>
-            {image.subtitle && <span className="text-xs text-slate-300 block mt-0.5">{image.subtitle}</span>}
+            <span className="font-bold text-white block">{getSlideImageCaption(image, true)}</span>
+            {image.subtitle && image.subtitle !== getSlideImageCaption(image, true) && <span className="text-xs text-slate-300 block mt-0.5">{image.subtitle}</span>}
           </div>
         )}
       </div>

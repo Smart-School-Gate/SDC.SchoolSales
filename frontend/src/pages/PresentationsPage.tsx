@@ -83,6 +83,18 @@ const DEFAULT_SLIDE_IMAGES = [
   'https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1000&auto=format&fit=crop', // Slide 9: Live Demo
 ];
 
+const BRAND_LOGO_PRESETS = [
+  { value: '/brand-logos/smartdevco-transparent.png', label: 'شعار SmartDevCo' },
+  { value: '/brand-logos/smart-school-student-transparent.png', label: 'شعار Smart School Student' }
+];
+const DEFAULT_SOCIAL_LINKS = {
+  websiteUrl: 'https://smartdevco.com',
+  twitterUrl: 'https://x.com/SmartDevCo',
+  linkedinUrl: 'https://www.linkedin.com/company/smartdevco',
+  facebookUrl: 'https://www.facebook.com/profile.php?pid=61560492426687',
+  instagramUrl: 'https://www.instagram.com/smartdevco'
+};
+
 // High-Fidelity Custom Artwork adapted to Main Dashboard Light Palette
 const SlideArtIllustration: React.FC<{ index: number; title: string }> = ({ index, title }) => {
   const t = title.toLowerCase();
@@ -304,6 +316,9 @@ export const PresentationsPage: React.FC = () => {
 
   const [presentations, setPresentations] = useState<PresentationDto[]>([]);
   const [selectedPres, setSelectedPres] = useState<PresentationDto | null>(null);
+  const [brandLogoChoice, setBrandLogoChoice] = useState('');
+  const [customBrandLogoUrl, setCustomBrandLogoUrl] = useState('');
+  const [savingBrandLogo, setSavingBrandLogo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSlideId, setSelectedSlideId] = useState<string | null>(null);
@@ -334,13 +349,13 @@ export const PresentationsPage: React.FC = () => {
     pointsEn: '',
     images: [{ url: '', caption: '' }] as SlideImageItem[],
     category: 'CompanyOverview' as SlideCategory,
+    coverBackground: false,
+    imagesAboveContent: false,
+    brandLogoChoice: 'inherit',
+    brandLogoUrl: '',
     isEnabled: true,
     notes: '',
-    websiteUrl: '',
-    twitterUrl: '',
-    linkedinUrl: '',
-    facebookUrl: '',
-    instagramUrl: '',
+    ...DEFAULT_SOCIAL_LINKS,
     customChips: [
       { titleEn: '', titleAr: '' },
       { titleEn: '', titleAr: '' },
@@ -386,6 +401,12 @@ export const PresentationsPage: React.FC = () => {
   useEffect(() => {
     loadPresentations();
   }, []);
+
+  useEffect(() => {
+    const currentLogo = selectedPres?.brandLogoUrl || '';
+    setBrandLogoChoice(BRAND_LOGO_PRESETS.some(option => option.value === currentLogo) ? currentLogo : currentLogo ? 'custom' : '');
+    setCustomBrandLogoUrl(currentLogo && !BRAND_LOGO_PRESETS.some(option => option.value === currentLogo) ? currentLogo : '');
+  }, [selectedPres?.id, selectedPres?.brandLogoUrl]);
 
   const loadPresentations = async () => {
     setLoading(true);
@@ -535,6 +556,25 @@ export const PresentationsPage: React.FC = () => {
     }
   };
 
+  const handleSaveBrandLogo = async () => {
+    if (!selectedPres || savingBrandLogo) return;
+    const brandLogoUrl = brandLogoChoice === 'custom' ? customBrandLogoUrl.trim() : brandLogoChoice;
+    setSavingBrandLogo(true);
+    try {
+      const result = await api.updatePresentationBranding(selectedPres.id, { brandLogoUrl: brandLogoUrl || null });
+      if (result.success && result.data) {
+        setSelectedPres(result.data);
+        setPresentations(previous => previous.map(item => item.id === result.data!.id ? { ...item, brandLogoUrl: result.data!.brandLogoUrl } : item));
+      } else {
+        alert(result.message || 'تعذر حفظ شعار العرض.');
+      }
+    } catch (error: any) {
+      alert(error?.message || 'تعذر الاتصال بالخادم لحفظ الشعار.');
+    } finally {
+      setSavingBrandLogo(false);
+    }
+  };
+
   const handleOpenAddSlide = () => {
     setEditingSlide(null);
     setNewSlidePosition((selectedPres?.slides.length || 0) + 1);
@@ -547,13 +587,13 @@ export const PresentationsPage: React.FC = () => {
       pointsEn: '',
       images: [{ url: '', caption: '' }],
       category: 'CompanyOverview',
+      coverBackground: false,
+      imagesAboveContent: false,
+      brandLogoChoice: 'inherit',
+      brandLogoUrl: '',
       isEnabled: true,
       notes: '',
-      websiteUrl: '',
-      twitterUrl: '',
-      linkedinUrl: '',
-      facebookUrl: '',
-      instagramUrl: '',
+      ...DEFAULT_SOCIAL_LINKS,
       customChips: [
         { titleEn: '', titleAr: '' },
         { titleEn: '', titleAr: '' },
@@ -605,6 +645,7 @@ export const PresentationsPage: React.FC = () => {
 
     const parsedImages = parseSlideImages(slide.imageUrl);
     const footerMeta = parseSlideFooterMetadata(slide.notes);
+    const existingBrandLogo = footerMeta.brandLogoUrl || '';
 
     setSlideForm({
       slideTitleAr: slide.slideTitleAr,
@@ -615,13 +656,17 @@ export const PresentationsPage: React.FC = () => {
       pointsEn: ptsEn,
       images: parsedImages.length > 0 ? parsedImages : [{ url: '', caption: '' }],
       category: slide.category,
+      coverBackground: footerMeta.coverBackground === true,
+      imagesAboveContent: footerMeta.imagesAboveContent === true,
+      brandLogoChoice: !existingBrandLogo ? 'inherit' : BRAND_LOGO_PRESETS.some(option => option.value === existingBrandLogo) ? existingBrandLogo : 'custom',
+      brandLogoUrl: existingBrandLogo,
       isEnabled: slide.isEnabled,
       notes: footerMeta.presenterNotes || '',
-      websiteUrl: footerMeta.websiteUrl || '',
-      twitterUrl: footerMeta.twitterUrl || '',
-      linkedinUrl: footerMeta.linkedinUrl || '',
-      facebookUrl: footerMeta.facebookUrl || '',
-      instagramUrl: footerMeta.instagramUrl || '',
+      websiteUrl: footerMeta.websiteUrl || DEFAULT_SOCIAL_LINKS.websiteUrl,
+      twitterUrl: footerMeta.twitterUrl || DEFAULT_SOCIAL_LINKS.twitterUrl,
+      linkedinUrl: footerMeta.linkedinUrl || DEFAULT_SOCIAL_LINKS.linkedinUrl,
+      facebookUrl: footerMeta.facebookUrl || DEFAULT_SOCIAL_LINKS.facebookUrl,
+      instagramUrl: footerMeta.instagramUrl || DEFAULT_SOCIAL_LINKS.instagramUrl,
       customChips: (footerMeta.chips?.length ? footerMeta.chips : [
         { titleEn: '', titleAr: '' },
         { titleEn: '', titleAr: '' },
@@ -649,8 +694,16 @@ export const PresentationsPage: React.FC = () => {
     const pointsArList = slideForm.pointsAr.split('\n').map(s => s.trim()).filter(Boolean);
     const pointsEnList = slideForm.pointsEn.split('\n').map(s => s.trim()).filter(Boolean);
     const serializedImages = serializeSlideImages(slideForm.images);
+    const brandLogoUrl = slideForm.brandLogoChoice === 'inherit'
+      ? undefined
+      : slideForm.brandLogoChoice === 'custom'
+        ? slideForm.brandLogoUrl.trim() || undefined
+        : slideForm.brandLogoChoice;
 
     const footerMeta = {
+      coverBackground: slideForm.category === 'CoverIntroduction' && slideForm.coverBackground,
+      imagesAboveContent: slideForm.imagesAboveContent,
+      brandLogoUrl,
       websiteUrl: slideForm.websiteUrl.trim(),
       twitterUrl: slideForm.twitterUrl.trim(),
       linkedinUrl: slideForm.linkedinUrl.trim(),
@@ -1089,6 +1142,28 @@ export const PresentationsPage: React.FC = () => {
               );
             })}
           </div>
+
+            {selectedPres && <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800"><Sparkles className="h-4 w-4 text-cyan-600" />شعار جميع الشرائح</span>
+              </div>
+              <label className="block space-y-1">
+                <span className="text-[10px] font-bold text-slate-600">اختار شعارًا ثابتًا أو رابط صورة</span>
+                <select value={brandLogoChoice} onChange={event => setBrandLogoChoice(event.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-cyan-500 focus:bg-white focus:outline-none">
+                  <option value="">بدون شعار</option>
+                  {BRAND_LOGO_PRESETS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  <option value="custom">إضافة رابط صورة للشعار</option>
+                </select>
+              </label>
+              {brandLogoChoice === 'custom' && <input type="url" value={customBrandLogoUrl} onChange={event => setCustomBrandLogoUrl(event.target.value)} placeholder="https://example.com/logo.png" dir="ltr" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-cyan-500 focus:bg-white focus:outline-none" />}
+              {(brandLogoChoice && brandLogoChoice !== 'custom' || brandLogoChoice === 'custom' && customBrandLogoUrl.trim()) && <div className="flex h-16 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-2">
+                <img src={brandLogoChoice === 'custom' ? customBrandLogoUrl : brandLogoChoice} alt="معاينة الشعار" className="max-h-full max-w-48 object-contain" />
+              </div>}
+              <p className="text-[10px] leading-5 text-slate-500">سيظهر الشعار في الركن العلوي الأيسر بجميع شرائح هذا العرض.</p>
+              <button type="button" disabled={savingBrandLogo || brandLogoChoice === 'custom' && !customBrandLogoUrl.trim()} onClick={handleSaveBrandLogo} className="w-full rounded-xl bg-cyan-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-cyan-800 disabled:cursor-not-allowed disabled:opacity-50">
+                {savingBrandLogo ? 'جارٍ حفظ الشعار...' : 'حفظ الشعار لكل الشرائح'}
+              </button>
+            </div>}
 
             {/* Public Sharing & Publishing Card */}
             {selectedPres && (
@@ -1571,6 +1646,59 @@ export const PresentationsPage: React.FC = () => {
                 </select>
               </div>
 
+              {slideForm.category === 'CoverIntroduction' && (
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-cyan-200 bg-cyan-50/70 p-3">
+                  <input
+                    type="checkbox"
+                    checked={slideForm.coverBackground}
+                    onChange={e => setSlideForm({ ...slideForm, coverBackground: e.target.checked })}
+                    className="mt-0.5 size-4 accent-cyan-700"
+                  />
+                  <span>
+                    <span className="block text-xs font-bold text-slate-800">استخدام صورة الشريحة كخلفية للغلاف</span>
+                    <span className="mt-1 block text-[10px] leading-5 text-slate-500">سيتم استخدام أول صورة مضافة كخلفية، مع عرض العنوان والمحتوى فوقها.</span>
+                  </span>
+                </label>
+              )}
+
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <input
+                  type="checkbox"
+                  checked={slideForm.imagesAboveContent}
+                  onChange={e => setSlideForm({ ...slideForm, imagesAboveContent: e.target.checked })}
+                  className="mt-0.5 size-4 accent-cyan-700"
+                />
+                <span>
+                  <span className="block text-xs font-bold text-slate-800">عرض الصور أعلى النص في سلايدر</span>
+                  <span className="mt-1 block text-[10px] leading-5 text-slate-500">عند التحديد تظهر الصور أعلى المحتوى مع أسهم للتنقل. عند تركه بدون تحديد تظل الصور على الجانب.</span>
+                </span>
+              </label>
+
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
+                <label className="block text-xs font-bold text-slate-800">شعار هذه الشريحة</label>
+                <select
+                  value={slideForm.brandLogoChoice}
+                  onChange={event => setSlideForm({ ...slideForm, brandLogoChoice: event.target.value })}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-cyan-500 focus:bg-white focus:outline-none"
+                >
+                  <option value="inherit">استخدم الشعار الافتراضي للعرض</option>
+                  {BRAND_LOGO_PRESETS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  <option value="custom">إضافة رابط شعار لهذه الشريحة</option>
+                </select>
+                {slideForm.brandLogoChoice === 'custom' && <input
+                  type="url"
+                  value={slideForm.brandLogoUrl}
+                  onChange={event => setSlideForm({ ...slideForm, brandLogoUrl: event.target.value })}
+                  placeholder="https://example.com/logo.png"
+                  dir="ltr"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-cyan-500 focus:bg-white focus:outline-none"
+                />}
+                {(slideForm.brandLogoChoice === 'custom' && slideForm.brandLogoUrl.trim() || BRAND_LOGO_PRESETS.some(option => option.value === slideForm.brandLogoChoice) || slideForm.brandLogoChoice === 'inherit' && selectedPres?.brandLogoUrl) && <div className="flex h-14 items-center justify-center rounded-lg bg-slate-50 p-2">
+                  <img src={slideForm.brandLogoChoice === 'custom' ? slideForm.brandLogoUrl : slideForm.brandLogoChoice === 'inherit' ? selectedPres?.brandLogoUrl : slideForm.brandLogoChoice} alt="معاينة شعار الشريحة" className="max-h-full max-w-48 object-contain" />
+                </div>}
+                <p className="text-[10px] leading-5 text-slate-500">يمكنك تغيير شعار هذه الشريحة وحدها أو استخدام شعار العرض الافتراضي.</p>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -1738,7 +1866,8 @@ export const PresentationsPage: React.FC = () => {
                             value={img.caption || ''}
                             onChange={e => {
                               const updated = [...slideForm.images];
-                              updated[iIdx] = { ...updated[iIdx], caption: e.target.value };
+                              const caption = e.target.value;
+                              updated[iIdx] = { ...updated[iIdx], title: caption, subtitle: caption, caption };
                               setSlideForm({ ...slideForm, images: updated });
                             }}
                             placeholder="مثال: الواجهة الرئيسية، المختبر، الفصول..."

@@ -59,6 +59,9 @@ interface DynamicSlide {
   tagAr: string;
   tagEn: string;
   category?: SlideCategory;
+  coverBackground?: boolean;
+  imagesAboveContent?: boolean;
+  brandLogoUrl?: string;
   pointsAr: string[];
   pointsEn: string[];
   images: SlideImageItem[];
@@ -743,6 +746,9 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           tagAr: getSlideCategoryLabel(s.category, 'ar'),
           tagEn: getSlideCategoryLabel(s.category, 'en'),
           category: s.category,
+          coverBackground: footerMeta.coverBackground === true,
+          imagesAboveContent: footerMeta.imagesAboveContent === true,
+          brandLogoUrl: footerMeta.brandLogoUrl?.trim() || presentation?.brandLogoUrl,
           pointsAr: effectivePointsAr,
           pointsEn: effectivePointsEn,
           images: effectiveImgs,
@@ -790,6 +796,9 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
 
   const renderCategorySlide = () => hasCategoryTemplate && currentSlide ? <CategoryPresentationSlide
     category={currentSlide.category!}
+    coverBackground={currentSlide.coverBackground}
+    imagesAboveContent={currentSlide.imagesAboveContent}
+    brandLogoUrl={currentSlide.brandLogoUrl}
     title={isAr ? currentSlide.titleAr : currentSlide.titleEn}
     description={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
     points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
@@ -944,6 +953,8 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           overviewTitle={isAr ? currentSlide.overviewTitleAr || currentSlide.overviewTitleEn : currentSlide.overviewTitleEn || currentSlide.overviewTitleAr}
           overviewDesc={isAr ? currentSlide.overviewDescAr || currentSlide.overviewDescEn : currentSlide.overviewDescEn || currentSlide.overviewDescAr}
           images={currentSlide.images}
+          imagesAboveContent={currentSlide.imagesAboveContent}
+          brandLogoUrl={currentSlide.brandLogoUrl}
           currentSlideNum={currentIndex + 1}
           totalSlides={slides.length}
           onPrev={prevSlide}
@@ -976,6 +987,9 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
           {hasCategoryTemplate ? (
             <CategoryPresentationSlide
               category={currentSlide.category!}
+              coverBackground={currentSlide.coverBackground}
+              imagesAboveContent={currentSlide.imagesAboveContent}
+              brandLogoUrl={currentSlide.brandLogoUrl}
               title={isAr ? currentSlide.titleAr : currentSlide.titleEn}
               description={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
               points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
@@ -998,7 +1012,8 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
             <SlideFourImagesView
               titleAr={currentSlide.titleAr} titleEn={currentSlide.titleEn}
               subtitle={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
-              images={currentSlide.images} points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+              images={currentSlide.images} imagesAboveContent={currentSlide.imagesAboveContent} points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+              brandLogoUrl={currentSlide.brandLogoUrl}
               visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}
               visionDesc={isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn}
               overviewTitle={isAr ? currentSlide.overviewTitleAr : currentSlide.overviewTitleEn}
@@ -1013,7 +1028,8 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
               titleAr={currentSlide.titleAr} titleEn={currentSlide.titleEn}
               subtitle={isAr ? currentSlide.subtitleAr : currentSlide.subtitleEn}
               badges={[isAr ? currentSlide.tagAr : currentSlide.tagEn].filter(Boolean)}
-              imageUrl={currentSlide.images[0]?.url} points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+              imageUrl={currentSlide.images[0]?.url} imagesAboveContent={currentSlide.imagesAboveContent} points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
+              brandLogoUrl={currentSlide.brandLogoUrl}
               visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}
               visionDesc={isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn}
               overviewTitle={isAr ? currentSlide.overviewTitleAr : currentSlide.overviewTitleEn}
@@ -1249,6 +1265,8 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
               subtitleAr={currentSlide.subtitleAr}
               subtitleEn={currentSlide.subtitleEn}
               images={currentSlide.images}
+              imagesAboveContent={currentSlide.imagesAboveContent}
+              brandLogoUrl={currentSlide.brandLogoUrl}
               points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
               visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}
               visionDesc={isAr ? currentSlide.visionDescAr : currentSlide.visionDescEn}
@@ -1274,6 +1292,8 @@ export const ExecutivePresentationView: React.FC<ExecutivePresentationViewProps>
               subtitleEn={currentSlide.subtitleEn}
               badges={[isAr ? currentSlide.tagAr : currentSlide.tagEn].filter(Boolean)}
               imageUrl={currentSlide.images[0]?.url}
+              imagesAboveContent={currentSlide.imagesAboveContent}
+              brandLogoUrl={currentSlide.brandLogoUrl}
               imageAlt={currentSlide.images[0]?.title || currentSlide.images[0]?.caption || currentSlide.titleEn}
               points={isAr ? currentSlide.pointsAr : currentSlide.pointsEn}
               visionTitle={isAr ? currentSlide.visionTitleAr : currentSlide.visionTitleEn}

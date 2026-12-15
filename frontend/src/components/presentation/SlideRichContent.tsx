@@ -68,10 +68,28 @@ export const SlideRichContent: React.FC<{ text?: string | null; className?: stri
       : <div key={`text-${blockIndex}`} className="space-y-2">
           {block.lines.map((line, lineIndex) => {
             const value = line.trim();
-            if (!value) return null;
-            const heading = value.match(/^#{1,3}\s+(.+)$/);
-            if (heading) return <h3 key={lineIndex} className="text-sm font-black"><InlineContent text={heading[1]} /></h3>;
-            return <p key={lineIndex} className="whitespace-pre-wrap"><InlineContent text={value} /></p>;
+            if (!value) return <div key={lineIndex} className="h-2" aria-hidden="true" />;
+            if (/^(?:-{3,}|_{3,}|\*{3,})$/.test(value)) return <hr key={lineIndex} className="mx-auto my-5 w-16 border-t-2 border-current/35" />;
+            const quote = value.match(/^>\s*(.+)$/) || value.match(/^\*([^*]+)\*$/);
+            if (quote) return <blockquote key={lineIndex} className="rounded-xl border-s-4 border-cyan-300/70 bg-cyan-300/10 px-5 py-4 text-start text-base font-bold leading-relaxed text-current shadow-sm sm:text-lg"><InlineContent text={quote[1]} /></blockquote>;
+            const heading = value.match(/^(#{1,3})\s*(.+)$/);
+            if (heading) {
+              const headingSize = heading[1].length === 1 ? 'text-3xl sm:text-4xl' : heading[1].length === 2 ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl';
+              return <h3 key={lineIndex} className={`border-s-2 border-current/50 ps-4 font-black leading-snug ${headingSize}`}><InlineContent text={heading[2]} /></h3>;
+            }
+            const emphasizedLine = value.match(/^\*\*(.+)\*\*$/);
+            if (emphasizedLine) return <h3 key={lineIndex} className="text-xl font-black leading-snug text-current sm:text-2xl"><InlineContent text={emphasizedLine[1]} /></h3>;
+            const listItem = value.match(/^(?:[-*•]\s+|\d+[.)]\s+)(.+)$/);
+            if (listItem) {
+              const number = value.match(/^(\d+)[.)]\s+/)?.[1];
+              return <div key={lineIndex} className="flex items-start gap-3 whitespace-pre-wrap leading-relaxed">
+                <span className="mt-1 grid size-6 shrink-0 place-items-center rounded-full bg-cyan-400/15 text-xs font-black text-cyan-200">
+                  {number || <span className="size-1.5 rounded-full bg-current" />}
+                </span>
+                <span className="min-w-0"><InlineContent text={listItem[1]} /></span>
+              </div>;
+            }
+            return <p key={lineIndex} className="whitespace-pre-wrap leading-relaxed"><InlineContent text={value} /></p>;
           })}
         </div>)}
   </div>;
@@ -79,11 +97,14 @@ export const SlideRichContent: React.FC<{ text?: string | null; className?: stri
 
 export const parseSlideContentBlocks = (lines: string[]) => parseBlocks(lines);
 
-export const SlidePointContent: React.FC<{ points: string[]; dark?: boolean; className?: string; dir?: 'rtl' | 'ltr' }> = ({ points, dark = false, className = '', dir }) => {
+const pointIsBullet = (line: string) => /^\s*[-–—•·]\s+/.test(line);
+const pointText = (line: string) => line.replace(/^\s*(?:[-–—•·]|\d+[.)])\s*/, '').trim();
+
+export const SlidePointContent: React.FC<{ points: string[]; dark?: boolean; className?: string; dir?: 'rtl' | 'ltr'; grouped?: boolean }> = ({ points, dark = false, className = '', dir, grouped = false }) => {
   const blocks = parseBlocks(points.filter(point => point?.trim()));
   if (!blocks.length) return null;
 
-  return <div dir={dir} className={`min-w-0 space-y-2 ${className}`}>
+  return <div dir={dir} className={`min-w-0 ${grouped ? 'grid items-start gap-4 sm:grid-cols-2' : 'space-y-2'} ${className}`}>
     {blocks.map((block, blockIndex) => block.type === 'table'
       ? <div key={`point-table-${blockIndex}`} className="min-w-0 rounded-xl bg-white p-2 shadow-sm sm:p-3">
           <SlideRichContent
@@ -95,7 +116,30 @@ export const SlidePointContent: React.FC<{ points: string[]; dark?: boolean; cla
             ].join('\n')}
           />
         </div>
-      : block.lines.filter(line => line.trim()).map((line, lineIndex) => {
+      : grouped
+        ? (() => {
+            const groups: Array<{ heading: string; items: string[] }> = [];
+            const lines = block.lines.filter(line => line.trim());
+            const headingCount = lines.filter(line => !pointIsBullet(line)).length;
+            if (headingCount === 0) {
+              const midpoint = Math.ceil(lines.length / 2);
+              groups.push({ heading: '', items: lines.slice(0, midpoint).map(pointText) });
+              if (midpoint < lines.length) groups.push({ heading: '', items: lines.slice(midpoint).map(pointText) });
+            } else lines.forEach(line => {
+              if (!pointIsBullet(line) || !groups.length) groups.push({ heading: pointText(line), items: [] });
+              else groups[groups.length - 1].items.push(pointText(line));
+            });
+            return groups.map((group, groupIndex) => <section key={`group-${blockIndex}-${groupIndex}`} className={`min-w-0 break-inside-avoid rounded-2xl border p-4 shadow-sm sm:p-5 ${dark ? 'border-white/10 bg-white/[0.055]' : 'border-slate-200/90 bg-white/75'}`}>
+              {group.heading && <h3 className={`border-s-2 ps-3 text-sm font-black leading-6 sm:text-base ${dark ? 'border-cyan-300 text-white' : 'border-cyan-700 text-slate-900'}`}><InlineContent text={group.heading} /></h3>}
+              {group.items.length > 0 && <ul className="mt-3 space-y-2">
+                {group.items.map((item, itemIndex) => <li key={`${itemIndex}-${item}`} className={`flex min-w-0 items-start gap-2.5 text-sm leading-6 ${dark ? 'text-slate-200' : 'text-slate-700'}`}>
+                  <span className={`mt-2 size-1.5 shrink-0 rounded-full ${dark ? 'bg-cyan-300' : 'bg-cyan-600'}`} />
+                  <span className="min-w-0"><InlineContent text={item} /></span>
+                </li>)}
+              </ul>}
+            </section>);
+          })()
+        : block.lines.filter(line => line.trim()).map((line, lineIndex) => {
           const text = line.replace(/^\s*[-–—•·]\s*/, '').trim();
           const heading = !/^\s*[-–—•·]\s*/.test(line);
           return heading

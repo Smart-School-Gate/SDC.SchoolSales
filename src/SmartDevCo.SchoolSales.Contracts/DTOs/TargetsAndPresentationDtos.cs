@@ -64,6 +64,7 @@ public class PresentationDto
     public string? SchoolName { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public string? BrandLogoUrl { get; set; }
     public bool IsTemplate { get; set; }
     public ProductInterest SelectedProducts { get; set; }
     public int VersionNumber { get; set; }
@@ -83,6 +84,7 @@ public class PublicPresentationDto
     public string ShareToken { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public string? BrandLogoUrl { get; set; }
     public string? SchoolName { get; set; }
     public ProductInterest SelectedProducts { get; set; }
     public int VersionNumber { get; set; }
@@ -201,6 +203,11 @@ public class CreatePresentationRequest
     public string? Description { get; set; }
     public bool IsTemplate { get; set; }
     public ProductInterest SelectedProducts { get; set; } = ProductInterest.Both;
+}
+
+public class UpdatePresentationBrandingRequest
+{
+    public string? BrandLogoUrl { get; set; }
 }
 
 public class DuplicatePresentationRequest

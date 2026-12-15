@@ -39,6 +39,9 @@ export const InstagramIcon: React.FC<{ className?: string }> = ({ className = 'w
 );
 
 export interface SlideFooterMetadata {
+  coverBackground?: boolean;
+  imagesAboveContent?: boolean;
+  brandLogoUrl?: string;
   websiteUrl?: string;
   twitterUrl?: string;
   linkedinUrl?: string;

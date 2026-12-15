@@ -8,6 +8,7 @@ import {
   ZoomIn
 } from 'lucide-react';
 import { SlideSocialFooter } from './SlideSocialFooter';
+import { SlideBrandLogo } from './SlideBrandLogo';
 import { LazyImage } from '../ui/LazyImage';
 import { LinkifiedText } from './LinkifiedText';
 import { SlidePointContent, SlideRichContent } from './SlideRichContent';
@@ -20,6 +21,8 @@ interface SlideSingleImageViewProps {
   subtitleEn?: string;
   badges?: string[];
   imageUrl?: string;
+  imagesAboveContent?: boolean;
+  brandLogoUrl?: string;
   imageAlt?: string;
   points?: string[];
   visionTitle?: string;
@@ -49,6 +52,8 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
   subtitleEn,
   badges = [],
   imageUrl,
+  imagesAboveContent = false,
+  brandLogoUrl,
   imageAlt = 'Slide Hero Photo',
   points = [],
   visionTitle,
@@ -88,14 +93,19 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
       dir={isAr ? 'rtl' : 'ltr'}
       className={`w-full max-w-[1360px] mx-auto bg-white rounded-[28px] sm:rounded-[36px] border border-slate-200/90 shadow-2xl shadow-cyan-950/5 p-5 sm:p-7 lg:p-9 flex flex-col justify-between transition-all duration-300 relative my-auto ${className}`}
     >
-      
+      <SlideBrandLogo logoUrl={brandLogoUrl} isAr={isAr} />
+      {imagesAboveContent && imageUrl?.trim() && <div className="mb-6 h-[min(38vh,360px)] min-h-[210px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-md sm:mb-8 sm:rounded-3xl">
+        <button type="button" onClick={onImageClick} data-slide-image className={`relative h-full w-full ${onImageClick ? 'cursor-zoom-in' : ''}`} aria-label={isAr ? 'تكبير صورة الشريحة' : 'Zoom slide image'}>
+          <LazyImage priority src={imageUrl} alt={imageAlt} className={`h-full w-full ${isLogoImage ? 'object-contain p-6' : 'object-cover'}`} onError={event => { (event.currentTarget.closest('[data-slide-image]') as HTMLElement | null)?.remove(); }} />
+        </button>
+      </div>}
       {/* ---------------------------------------------------- */}
       {/* MAIN BODY: 2 Columns (Content on one side, Image on the other) */}
       {/* ---------------------------------------------------- */}
-      <div className={`flex flex-col lg:flex-row gap-6 lg:gap-8 flex-1 min-h-0 items-stretch my-2 ${isDense ? 'lg:gap-10' : ''}`}>
+      <div className={`flex min-h-0 flex-1 items-stretch gap-6 my-2 ${imagesAboveContent ? 'flex-col' : `flex-col lg:flex-row lg:gap-8 ${isDense ? 'lg:gap-10' : ''}`}`}>
         
         {/* COLUMN 1: Badges + Title + Content + 2 Summary Cards */}
-        <div className="w-full lg:w-[52%] flex flex-col justify-between min-w-0 text-start space-y-4">
+        <div className={`flex min-w-0 flex-col justify-between space-y-4 text-start ${imagesAboveContent ? 'w-full' : 'w-full lg:w-[52%]'}`}>
           <div className="space-y-3">
             {/* Badges Pill Tags */}
             {visibleBadges.length > 0 && <div className="flex items-center gap-1.5 flex-wrap">
@@ -171,7 +181,7 @@ export const SlideSingleImageView: React.FC<SlideSingleImageViewProps> = ({
         </div>
 
         {/* COLUMN 2: Middle Hero Image (جنب المحتوى) */}
-        {imageUrl?.trim() && <div className="w-full lg:w-[48%] flex flex-col justify-center min-h-[240px] sm:min-h-[280px] lg:min-h-[420px] lg:pt-10">
+        {!imagesAboveContent && imageUrl?.trim() && <div className="flex w-full flex-col justify-center sm:min-h-[280px] lg:min-h-[420px] lg:w-[48%] lg:pt-10">
           <div
             data-slide-image
             onClick={onImageClick}
